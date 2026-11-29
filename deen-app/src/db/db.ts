@@ -29,7 +29,7 @@ export type QuoteSource = 'book' | 'media' | 'seerah' | 'fiqh' | 'note' | 'other
 export interface Quote { id?: number; sourceType: QuoteSource; sourceId?: number; sourceLabel: string; locator?: string; text: string; note?: string; tags: string[]; createdAt: number }
 
 export type RepeatRule = { kind: 'once'; date: string } | { kind: 'daily' } | { kind: 'weekdays'; days: number[] };
-export interface Alarm { id?: number; label: string; time: string; repeatRule: RepeatRule; enabled: boolean; sound: string; volume: number; snoozeMinutes: number; lastFired?: string }
+export interface Alarm { id?: number; label: string; time: string; repeatRule: RepeatRule; enabled: boolean; sound: string; volume: number; snoozeMinutes: number; lastFired?: string; snoozeUntil?: number }
 
 export interface Note { id?: number; title: string; body: string; tags: string[]; pinned: boolean; updatedAt: number }
 export interface JournalEntry { date: string; body: string; mood?: string; updatedAt: number }
@@ -37,7 +37,16 @@ export interface Task { id?: number; title: string; date: string; done: boolean;
 
 export interface MediaItem { id?: number; url: string; title: string; type: 'video' | 'podcast'; series?: string; status: 'todo' | 'listening' | 'done'; note?: string; addedAt: number }
 
+export type PrayerToggle = Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>;
+export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; volume: number }
+
 export interface Setting { key: string; value: unknown }
+
+/** ملفات يرفعها المستخدم: نص المصحف، بيانات السور، أصوات الأذان والمنبه */
+export type FileKind = 'quran-text' | 'quran-meta' | 'adhan' | 'alarm-sound';
+export interface UserFile { id?: number; kind: FileKind; name: string; blob: Blob; license?: string; sourceUrl?: string; sha256?: string; addedAt: number }
+export interface DevRequest { id?: number; text: string; done: boolean; createdAt: number }
+export interface QuranAyah { idx: number; sura: number; aya: number; text: string }
 
 export class DeenDB extends Dexie {
   prayerLogs!: Table<PrayerLog, [string, PrayerName]>;
@@ -60,6 +69,9 @@ export class DeenDB extends Dexie {
   tasks!: Table<Task, number>;
   media!: Table<MediaItem, number>;
   settings!: Table<Setting, string>;
+  files!: Table<UserFile, number>;
+  devRequests!: Table<DevRequest, number>;
+  quran!: Table<QuranAyah, number>;
 
   constructor() {
     super('my-daily-deen');
@@ -84,6 +96,11 @@ export class DeenDB extends Dexie {
       tasks: '++id, date, [date+sortOrder]',
       media: '++id, type, status, series, addedAt',
       settings: 'key',
+    });
+    this.version(2).stores({
+      files: '++id, kind',
+      devRequests: '++id, createdAt',
+      quran: 'idx, [sura+aya], sura',
     });
   }
 }
