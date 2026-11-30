@@ -7,7 +7,12 @@ import pkg from './package.json';
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 2000,
+    // GitHub Pages (Jekyll) يتجاهل الملفات التي تبدأ بشرطة سفلية
+    rollupOptions: { output: { sanitizeFileName: (n: string) => n.replace(/[\0?*]/g, '').replace(/^_+/, '') } },
+  },
   plugins: [
     react(),
     VitePWA({

@@ -22,9 +22,11 @@ export default function Tasks() {
   async function add() {
     const v = title.trim();
     if (!v) return;
-    const max = tasks.reduce((m, t) => Math.max(m, t.sortOrder), -1);
-    await db.tasks.add({ title: v, date, done: false, sortOrder: max + 1 });
-    setTitle('');
+    setTitle(''); // نفرّغ الحقل فورًا حتى لا يمسح ما يكتبه المستخدم بعد ذلك
+    await db.transaction('rw', db.tasks, async () => {
+      const max = (await db.tasks.where('date').equals(date).toArray()).reduce((m, t) => Math.max(m, t.sortOrder), -1);
+      await db.tasks.add({ title: v, date, done: false, sortOrder: max + 1 });
+    });
   }
   async function move(i: number, dir: -1 | 1) {
     const a = tasks[i], b = tasks[i + dir];
