@@ -1,0 +1,82 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import TabBar from './components/TabBar';
+import RingingOverlay from './components/RingingOverlay';
+import Page, { Empty } from './components/Page';
+import Home from './pages/Home';
+import Prayers from './pages/Prayers';
+import LibraryHub from './pages/LibraryHub';
+import MoreHub from './pages/MoreHub';
+import Tasks from './pages/Tasks';
+import Notes from './pages/Notes';
+import NoteEdit from './pages/NoteEdit';
+import QuranHub from './pages/QuranHub';
+import QuranReader from './pages/QuranReader';
+import MemPlans from './pages/MemPlans';
+import Review from './pages/Review';
+import DhikrPage from './pages/Dhikr';
+import Hadith from './pages/Hadith';
+import Journal from './pages/Journal';
+import Alarms from './pages/Alarms';
+import NightMode from './pages/NightMode';
+import Books from './pages/Books';
+import Quotes from './pages/Quotes';
+import Media from './pages/Media';
+import MediaDetail from './pages/MediaDetail';
+import Settings from './pages/Settings';
+import { FIQH, SEERAH, TrackEntry, TrackHome } from './pages/StudyTrack';
+import { startScheduler } from './lib/scheduler';
+import { unlockAudio } from './lib/audio';
+import { carryOverTasks } from './lib/tasks';
+import { ymd } from './lib/date';
+
+const BookReader = lazy(() => import('./pages/BookReader'));
+
+export default function App() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    startScheduler();
+    carryOverTasks(ymd());
+    const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
+    window.addEventListener('pointerdown', unlock);
+  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+
+  return (
+    <>
+      <Suspense fallback={<p className="p-8 text-center">جارٍ التحميل...</p>}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/prayers" element={<Prayers />} />
+          <Route path="/quran" element={<QuranHub />} />
+          <Route path="/quran/read" element={<QuranReader />} />
+          <Route path="/quran/plans" element={<MemPlans />} />
+          <Route path="/review" element={<Review />} />
+          <Route path="/library" element={<LibraryHub />} />
+          <Route path="/more" element={<MoreHub />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/tasks" element={<Tasks />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/notes/:id" element={<NoteEdit />} />
+          <Route path="/dhikr" element={<DhikrPage />} />
+          <Route path="/hadith" element={<Hadith />} />
+          <Route path="/journal" element={<Journal />} />
+          <Route path="/alarms" element={<Alarms />} />
+          <Route path="/night" element={<NightMode />} />
+          <Route path="/books" element={<Books />} />
+          <Route path="/books/:id" element={<BookReader />} />
+          <Route path="/quotes" element={<Quotes />} />
+          <Route path="/media" element={<Media />} />
+          <Route path="/media/:id" element={<MediaDetail />} />
+          <Route path="/seerah" element={<TrackHome cfg={SEERAH} />} />
+          <Route path="/seerah/:id" element={<TrackEntry cfg={SEERAH} />} />
+          <Route path="/fiqh" element={<TrackHome cfg={FIQH} />} />
+          <Route path="/fiqh/:id" element={<TrackEntry cfg={FIQH} />} />
+          <Route path="*" element={<Page title="غير موجود" back><Empty title="الصفحة غير موجودة" /></Page>} />
+        </Routes>
+      </Suspense>
+      {pathname !== '/night' && <TabBar />}
+      <RingingOverlay />
+    </>
+  );
+}
