@@ -15,6 +15,7 @@ import NoteEdit from './pages/NoteEdit';
 import QuranHub from './pages/QuranHub';
 import QuranReader from './pages/QuranReader';
 import MushafPage from './pages/MushafPage';
+import Ketab from './pages/Ketab';
 import MemPlans from './pages/MemPlans';
 import Review from './pages/Review';
 import DhikrPage from './pages/Dhikr';
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/quran" element={<QuranHub />} />
           <Route path="/quran/read" element={<QuranReader />} />
           <Route path="/quran/page" element={<MushafPage />} />
+          <Route path="/ketab" element={<Ketab />} />
           <Route path="/quran/plans" element={<MemPlans />} />
           <Route path="/review" element={<Review />} />
           <Route path="/quran/khatma" element={<Khatma />} />

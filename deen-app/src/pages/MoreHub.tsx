@@ -7,6 +7,7 @@ export default function MoreHub() {
       <MenuList
         items={[
           { to: '/search', title: 'البحث الشامل', hint: 'ابحث في القرآن وكل ما كتبته وحفظته' },
+          { to: '/ketab', title: 'جامع الكتب الإسلامية', hint: 'مرجع: ابحث في كتب ketabonline.com' },
           { to: '/reports', title: 'التقارير', hint: 'إحصائيات أسبوعية وشهرية لعباداتك ومهامك' },
           { to: '/qibla', title: 'اتجاه القبلة', hint: 'بوصلة تعمل بدون إنترنت' },
           { to: '/fasting', title: 'متابعة الصيام', hint: 'رمضان والقضاء والتطوّع' },
