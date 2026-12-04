@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page from '../components/Page';
@@ -234,7 +234,7 @@ function AdhanCard() {
         <label className="flex flex-1 items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-teal-700" checked={rem.prayerBefore.enabled} onChange={(e) => setRem({ prayerBefore: { ...rem.prayerBefore, enabled: e.target.checked } })} />تنبيه قبل الأذان بـ</label>
         <input type="number" min={1} max={60} className="input !w-20" value={rem.prayerBefore.minutes} aria-label="دقائق قبل الأذان" onChange={(e) => setRem({ prayerBefore: { ...rem.prayerBefore, minutes: Number(e.target.value) || 10 } })} /><span className="text-sm">دقيقة</span>
       </div>
-      <p className="mt-2 text-xs text-slate-500">لرفع صوت أذان آخر: <Link className="underline" to="/settings#files">الإعدادات ← الملفات</Link>.</p>
+      <AddVoice onAdded={(key, fajr) => setAdhan(fajr ? { fajrVoice: key } : { muezzinVoice: key })} />
       {credits.length > 0 && (
         <details className="mt-2 text-xs text-slate-500">
           <summary className="cursor-pointer">مصادر تسجيلات الأذان ورخصها</summary>
@@ -307,5 +307,41 @@ function OtherReminders() {
         </div>
       ))}
     </section>
+  );
+}
+
+/** إضافة صوت أذان من الجهاز (مثل أذان مصري تحبه) ويُختار فورًا */
+function AddVoice({ onAdded }: { onAdded: (key: string, fajr: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [f, setF] = useState<{ file: File; name: string; source: string; fajr: boolean } | null>(null);
+  const [msg, setMsg] = useState('');
+  async function save() {
+    if (!f) return;
+    const name = f.name.trim() || f.file.name;
+    const id = await db.files.add({ kind: 'adhan', name, blob: f.file, sourceUrl: f.source.trim() || undefined, addedAt: Date.now() });
+    onAdded(`file:${id}`, f.fajr);
+    setMsg(`تمت إضافة «${name}» واختياره ${f.fajr ? 'لأذان الفجر' : 'صوتًا للمؤذن'} ✓`);
+    setF(null);
+  }
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+      <input ref={ref} type="file" accept="audio/*" hidden aria-label="ملف الأذان"
+        onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; setMsg(''); if (x) setF({ file: x, name: x.name.replace(/\.[^.]+$/, ''), source: '', fajr: false }); }} />
+      {!f ? (
+        <>
+          <button className="btn-ghost w-full" onClick={() => ref.current?.click()}><Icon name="plus" />أضف صوت أذان من جهازك</button>
+          <p className="mt-1 text-xs text-slate-500">مثل أذان الشيخ محمد رفعت أو عبد الباسط أو النقشبندي: نزّل الملف (mp3) على جهازك ثم أضفه هنا. يُحفظ على جهازك فقط. وتجد كل الملفات في <Link className="underline" to="/settings#files">الإعدادات ← الملفات</Link>.</p>
+        </>
+      ) : (
+        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <label className="label" htmlFor="vname">اسم الصوت</label>
+          <input id="vname" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="مثال: أذان الشيخ محمد رفعت" />
+          <input className="input" dir="ltr" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} placeholder="رابط المصدر (اختياري)" aria-label="رابط المصدر" />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-teal-700" checked={f.fajr} onChange={(e) => setF({ ...f, fajr: e.target.checked })} />استخدمه لأذان الفجر فقط</label>
+          <div className="flex gap-2"><button className="btn-primary flex-1">حفظ واختيار</button><button type="button" className="btn-ghost" onClick={() => setF(null)}>إلغاء</button></div>
+        </form>
+      )}
+      {msg && <p className="mt-2 text-sm text-teal-700 dark:text-teal-400" role="status">{msg}</p>}
+    </div>
   );
 }

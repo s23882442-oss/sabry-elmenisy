@@ -44,6 +44,7 @@ import { PRAYERS5, type Prayer5 } from './lib/prayerTimes';
 import { unlockAudio } from './lib/audio';
 import { carryOverTasks } from './lib/tasks';
 import { ymd } from './lib/date';
+import { takeShare } from './lib/shareTarget';
 
 const BookReader = lazy(() => import('./pages/BookReader'));
 
@@ -59,6 +60,7 @@ export default function App() {
     if (PRAYERS5.includes(p) && Math.abs(Date.now() - at) < 20 * 60000) ringAdhan(p, new Date(at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }));
   }, [search, pathname, navigate]);
   useEffect(() => {
+    takeShare().then((to) => { if (to) navigate(to); }).catch(() => undefined);
     startScheduler();
     carryOverTasks(ymd());
     startAutoUpdate(() => location.hash.startsWith('#/night') || !!getRinging());
@@ -67,6 +69,7 @@ export default function App() {
     const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as unknown as { __bip?: Event }).__bip = e; });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 

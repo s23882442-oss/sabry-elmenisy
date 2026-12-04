@@ -34,6 +34,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
+        // «مشاركة» من يوتيوب أو أي تطبيق ← ديني اليومي: يفتح الفيديو داخل التطبيق
+        share_target: { action: './', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         background_color: '#0f172a',
         theme_color: '#0f766e',
         icons: [
