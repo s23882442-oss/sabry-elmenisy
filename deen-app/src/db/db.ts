@@ -38,7 +38,7 @@ export interface Task { id?: number; title: string; date: string; done: boolean;
 export interface MediaItem { id?: number; url: string; title: string; type: 'video' | 'podcast'; series?: string; status: 'todo' | 'listening' | 'done'; note?: string; addedAt: number }
 
 export type PrayerToggle = Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>;
-export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; volume: number }
+export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; /** صوت خاص بالفجر (فيه «الصلاة خير من النوم»)، فارغ = نفس صوت المؤذن */ fajrVoice?: string; volume: number }
 
 export interface Setting { key: string; value: unknown }
 

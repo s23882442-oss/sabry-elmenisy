@@ -5,7 +5,7 @@ import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
 import PlatformNote from '../components/PlatformNote';
 import { db, getSetting, setSetting, type AdhanSettings, type Alarm, type RepeatRule } from '../db/db';
-import { playSound, soundOptions, unlockAudio, type Playing } from '../lib/audio';
+import { bundledVoices, playSound, soundOptions, unlockAudio, type Playing } from '../lib/audio';
 import { WEEKDAYS_AR, describeRule, nextOccurrence } from '../lib/alarmRules';
 import { ymd } from '../lib/date';
 import { PRAYER_AR, PRAYERS5 } from '../lib/prayerTimes';
@@ -20,6 +20,7 @@ export default function Alarms() {
   const adhan = useLiveQuery(() => getSetting<AdhanSettings>('adhan', DEFAULT_ADHAN), [], DEFAULT_ADHAN);
   const alarmSounds = useLiveQuery(() => soundOptions('alarm'), [], []);
   const voices = useLiveQuery(() => soundOptions('adhan'), [], []);
+  const credits = useLiveQuery(() => bundledVoices(), [], []);
   const [form, setForm] = useState<Alarm | null>(null);
   const setAdhan = (p: Partial<AdhanSettings>) => setSetting('adhan', { ...adhan, ...p });
 
@@ -49,10 +50,26 @@ export default function Alarms() {
           </select>
           <button className="btn-ghost" onClick={() => test(adhan.muezzinVoice, adhan.volume)} aria-label="تجربة الصوت"><Icon name="play" /></button>
         </div>
+        <label className="label" htmlFor="fvoice">صوت أذان الفجر</label>
+        <div className="mb-3 flex gap-2">
+          <select id="fvoice" className="input" value={adhan.fajrVoice ?? ''} onChange={(e) => setAdhan({ fajrVoice: e.target.value || undefined })}>
+            <option value="">نفس صوت المؤذن</option>
+            {voices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <button className="btn-ghost" onClick={() => test(adhan.fajrVoice || adhan.muezzinVoice, adhan.volume)} aria-label="تجربة صوت الفجر"><Icon name="play" /></button>
+        </div>
         {!voices.some(([k]) => !k.startsWith('builtin:')) && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">لم تُضَف أصوات أذان بعد. ارفعها من <Link className="underline" to="/settings#files">الإعدادات ← الملفات والتطوير</Link>.</p>}
         <label className="label" htmlFor="avol">مستوى صوت الأذان: {adhan.volume}%</label>
         <input id="avol" type="range" min={10} max={100} value={adhan.volume} className="w-full accent-teal-700" onChange={(e) => setAdhan({ volume: Number(e.target.value) })} />
         <button className="btn-ghost mt-2 w-full" onClick={() => testing?.stop()}>إيقاف التجربة</button>
+        {credits.length > 0 && (
+          <details className="mt-3 text-xs text-slate-500">
+            <summary className="cursor-pointer">مصادر تسجيلات الأذان ورخصها</summary>
+            <ul className="mt-2 grid gap-1">
+              {credits.map((v) => <li key={v.id}>{v.name} — {v.author ? `${v.author}، ` : ''}<a className="underline" href={v.source} target="_blank" rel="noreferrer">المصدر</a>، رخصة {v.license}</li>)}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section className="mb-4">

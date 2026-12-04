@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { angleDiff, distanceToKaabaKm, qiblaBearing } from '../lib/qibla';
-import { normalizeArabic, snippet } from '../lib/arabic';
+import { rasmKey, normalizeArabic, snippet } from '../lib/arabic';
 import { dayPortion, khatmaStatus, unitStarts } from '../lib/khatma';
 import { TOTAL_AYAHS, type QuranMeta } from '../lib/quran';
 

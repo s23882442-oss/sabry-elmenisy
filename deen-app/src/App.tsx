@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { autoLoadBundled } from './lib/quran';
 import TabBar from './components/TabBar';
 import RingingOverlay from './components/RingingOverlay';
 import Page, { Empty } from './components/Page';
@@ -42,6 +43,7 @@ export default function App() {
   useEffect(() => {
     startScheduler();
     carryOverTasks(ymd());
+    autoLoadBundled(); // نص المصحف وبياناته المضمّنان يُستوردان مرة واحدة
     const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
   }, []);

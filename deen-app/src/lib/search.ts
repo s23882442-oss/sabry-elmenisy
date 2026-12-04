@@ -1,5 +1,5 @@
 import { db } from '../db/db';
-import { normalizeArabic, snippet } from './arabic';
+import { normalizeArabic, rasmKey, snippet } from './arabic';
 import { getSuras, suraLabel } from './quran';
 
 export type ResultKind = 'quran' | 'note' | 'hadith' | 'quote' | 'seerah' | 'fiqh' | 'journal' | 'media' | 'book' | 'task' | 'dhikr';
@@ -9,12 +9,12 @@ export const KIND_AR: Record<ResultKind, string> = {
   journal: 'اليوميات', media: 'فيديوهات وبودكاست', book: 'الكتب', task: 'المهام', dhikr: 'الأذكار',
 };
 
-let quranIndex: { idx: number; sura: number; aya: number; text: string; norm: string }[] | null = null;
+let quranIndex: { idx: number; sura: number; aya: number; text: string; norm: string; rasm: string }[] | null = null;
 let quranCount = -1;
 async function quranRows() {
   const n = await db.quran.count();
   if (!quranIndex || n !== quranCount) {
-    quranIndex = (await db.quran.toArray()).map((a) => ({ ...a, norm: normalizeArabic(a.text) }));
+    quranIndex = (await db.quran.toArray()).map((a) => ({ ...a, norm: normalizeArabic(a.text), rasm: rasmKey(a.text) }));
     quranCount = n;
   }
   return quranIndex;
@@ -49,7 +49,11 @@ export async function searchAll(raw: string): Promise<{ results: Result[]; quran
   for (const d of dhikr) if (has(d.text, d.source)) out.push({ kind: 'dhikr', title: d.set, text: snippet(d.text, raw), to: '/dhikr' });
 
   const rows = await quranRows();
-  const hits = rows.filter((a) => a.norm.includes(q));
+  // تطابق حرفي أولًا، ثم تطابق بالرسم (يتجاهل فروق الألف بين الإملاء والرسم العثماني)
+  const exact = rows.filter((a) => a.norm.includes(q));
+  const rq = rasmKey(raw);
+  const seen = new Set(exact.map((a) => a.idx));
+  const hits = rq.length >= 3 ? [...exact, ...rows.filter((a) => !seen.has(a.idx) && a.rasm.includes(rq))] : exact;
   if (hits.length) {
     const suras = await getSuras();
     for (const a of hits.slice(0, QURAN_LIMIT)) {
