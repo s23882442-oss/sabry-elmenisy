@@ -17,7 +17,7 @@ describe('ketabonline', () => {
     const f = vi.fn(async () => new Response(JSON.stringify(books), { headers: { 'content-type': 'application/json' } }));
     vi.stubGlobal('fetch', f);
     const r = await searchBooks('رياض الصالحين');
-    expect(String((f.mock.calls[0] as unknown[])[0])).toBe('https://ketab-proxy.sabryelemenisy.workers.dev/api/v2/books?q=%D8%B1%D9%8A%D8%A7%D8%B6+%D8%A7%D9%84%D8%B5%D8%A7%D9%84%D8%AD%D9%8A%D9%86&page=1&limit=20');
+    expect(String((f.mock.calls[0] as unknown[])[0])).toBe('https://ketab-proxy.sabryelmenisy.workers.dev/api/v2/books?q=%D8%B1%D9%8A%D8%A7%D8%B6+%D8%A7%D9%84%D8%B5%D8%A7%D9%84%D8%AD%D9%8A%D9%86&page=1&limit=20');
     expect(r.books).toEqual([{ id: 29423, title: 'رياض الصالحين', authors: ['النووي'], pages: 19, parts: [{ id: 5, name: 'الجزء 1' }], category: 'الحديث' }]);
     expect(r.hasMore).toBe(true);
     expect(r.total).toBe(41);

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { copyText } from '../lib/share';
 import { DEFAULT_PROXY, getProxy, normalizeProxy, setProxy, testProxy } from '../lib/ketab';
-import workerCode from '../../cloudflare/ketab-proxy.js?raw';
+// نسخة من سطر واحد: محرر Cloudflare على الموبايل يفسد الكود متعدد الأسطر عند اللصق
+import workerCode from '../../cloudflare/ketab-proxy.min.js?raw';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 type Status = { ok: boolean; message: string } | null;
