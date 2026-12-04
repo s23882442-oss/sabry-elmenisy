@@ -477,9 +477,9 @@ function PdfReader({ book }: { book: Book }) {
       {/* الشريط السفلي */}
       <footer className={`absolute inset-x-0 bottom-0 z-20 bg-white/95 px-3 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-2 shadow-[0_-2px_12px_rgba(0,0,0,0.12)] backdrop-blur transition-transform duration-200 dark:bg-slate-950/95 ${chrome ? '' : 'translate-y-full'}`}>
         <div className="flex items-center gap-2" dir={mode === 'paged' && rtl ? 'rtl' : 'ltr'}>
-          <button className="btn-ghost !min-h-9 !px-3" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="الصفحة السابقة">{mode === 'paged' && rtl ? '→' : '‹'}</button>
+          <button className="btn-ghost !min-h-9 !px-3" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="الصفحة السابقة">{mode === 'paged' ? (rtl ? '→' : '←') : <Icon name="up" className="h-5 w-5" />}</button>
           <input type="range" min={1} max={Math.max(1, total)} value={page} onChange={(e) => go(Number(e.target.value))} className="h-2 flex-1 accent-teal-700" aria-label="الانتقال إلى صفحة" />
-          <button className="btn-ghost !min-h-9 !px-3" onClick={() => go(page + 1)} disabled={page >= total} aria-label="الصفحة التالية">{mode === 'paged' && rtl ? '←' : '›'}</button>
+          <button className="btn-ghost !min-h-9 !px-3" onClick={() => go(page + 1)} disabled={page >= total} aria-label="الصفحة التالية">{mode === 'paged' ? (rtl ? '←' : '→') : <Icon name="down" className="h-5 w-5" />}</button>
           <button className="min-w-14 rounded-lg bg-slate-100 px-2 py-1 text-xs tabular-nums dark:bg-slate-800" aria-label="اذهب إلى صفحة" onClick={() => { const v = prompt(`اذهب إلى صفحة (١ - ${arNum(total)})`, String(page)); const n = Number(String(v ?? '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))); if (n) go(n); }}>
             {arNum(page)}/{arNum(total)}
           </button>
@@ -593,7 +593,7 @@ function PdfReader({ book }: { book: Book }) {
           <button className="btn !min-h-9 bg-white/15 !px-3 text-sm" onClick={() => setAskDone(false)}>لاحقًا</button>
         </div>
       )}
-      {toast && <p className="pointer-events-none absolute inset-x-6 bottom-40 z-50 mx-auto max-w-xs rounded-xl bg-slate-900/90 p-2.5 text-center text-sm text-white shadow-xl" role="status">{toast}</p>}
+      {toast && <p className="pointer-events-none absolute inset-x-6 bottom-52 z-50 mx-auto max-w-xs rounded-xl bg-slate-900/90 p-2.5 text-center text-sm text-white shadow-xl" role="status">{toast}</p>}
     </div>
   );
 }
