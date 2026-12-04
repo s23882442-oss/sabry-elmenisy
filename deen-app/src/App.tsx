@@ -16,6 +16,8 @@ import QuranHub from './pages/QuranHub';
 import QuranReader from './pages/QuranReader';
 import MushafPage from './pages/MushafPage';
 import Ketab from './pages/Ketab';
+import Sites from './pages/Sites';
+import { seedSites } from './lib/sites';
 import MemPlans from './pages/MemPlans';
 import Review from './pages/Review';
 import DhikrPage from './pages/Dhikr';
@@ -47,6 +49,7 @@ export default function App() {
     startScheduler();
     carryOverTasks(ymd());
     startAutoUpdate(() => location.hash.startsWith('#/night') || !!getRinging());
+    seedSites();
     autoLoadBundled(); // نص المصحف وبياناته المضمّنان يُستوردان مرة واحدة
     const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
@@ -63,6 +66,7 @@ export default function App() {
           <Route path="/quran/read" element={<QuranReader />} />
           <Route path="/quran/page" element={<MushafPage />} />
           <Route path="/ketab" element={<Ketab />} />
+          <Route path="/sites" element={<Sites />} />
           <Route path="/quran/plans" element={<MemPlans />} />
           <Route path="/review" element={<Review />} />
           <Route path="/quran/khatma" element={<Khatma />} />
