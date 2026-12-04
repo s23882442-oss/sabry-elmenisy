@@ -4,12 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
 import PlatformNote from '../components/PlatformNote';
-import { db, getSetting, setSetting, type AdhanSettings, type Alarm, type RepeatRule } from '../db/db';
-import { bundledVoices, playSound, soundOptions, unlockAudio, type Playing } from '../lib/audio';
+import { db, type Alarm, type RepeatRule } from '../db/db';
+import { playSound, soundOptions, unlockAudio, type Playing } from '../lib/audio';
+import { requestSync } from '../lib/push';
 import { WEEKDAYS_AR, describeRule, nextOccurrence } from '../lib/alarmRules';
 import { ymd } from '../lib/date';
-import { PRAYER_AR, PRAYERS5 } from '../lib/prayerTimes';
-import { DEFAULT_ADHAN } from '../lib/scheduler';
 
 const blank = (): Alarm => ({ label: '', time: '05:00', repeatRule: { kind: 'daily' }, enabled: true, sound: 'builtin:chime', volume: 80, snoozeMinutes: 5 });
 let testing: Playing | null = null;
@@ -17,60 +16,25 @@ async function test(sound: string, vol: number) { testing?.stop(); unlockAudio()
 
 export default function Alarms() {
   const alarms = useLiveQuery(() => db.alarms.toArray(), [], [] as Alarm[]);
-  const adhan = useLiveQuery(() => getSetting<AdhanSettings>('adhan', DEFAULT_ADHAN), [], DEFAULT_ADHAN);
   const alarmSounds = useLiveQuery(() => soundOptions('alarm'), [], []);
-  const voices = useLiveQuery(() => soundOptions('adhan'), [], []);
-  const credits = useLiveQuery(() => bundledVoices(), [], []);
   const [form, setForm] = useState<Alarm | null>(null);
-  const setAdhan = (p: Partial<AdhanSettings>) => setSetting('adhan', { ...adhan, ...p });
 
   async function save() {
     if (!form) return;
     const { id, ...rest } = form;
     const data = { ...rest, lastFired: undefined, snoozeUntil: undefined };
     if (id) await db.alarms.update(id, data); else await db.alarms.add(data);
-    setForm(null);
+    setForm(null); requestSync();
   }
   const setRule = (r: RepeatRule) => form && setForm({ ...form, repeatRule: r });
 
   return (
-    <Page title="المنبّه والأذان" back actions={<Link to="/night" className="btn-ghost !min-h-10 !px-3 text-sm">🌙 الوضع الليلي</Link>}>
-      <section className="card mb-4">
-        <h2 className="mb-3 font-bold">الأذان</h2>
-        <div className="mb-3 grid grid-cols-5 gap-1">
-          {PRAYERS5.map((p) => (
-            <button key={p} className={`chip min-h-11 justify-center ${adhan.perPrayer[p] ? 'chip-on' : ''}`} aria-pressed={adhan.perPrayer[p]}
-              onClick={() => setAdhan({ perPrayer: { ...adhan.perPrayer, [p]: !adhan.perPrayer[p] } })}>{PRAYER_AR[p]}</button>
-          ))}
-        </div>
-        <label className="label" htmlFor="voice">صوت المؤذن</label>
-        <div className="mb-3 flex gap-2">
-          <select id="voice" className="input" value={adhan.muezzinVoice} onChange={(e) => setAdhan({ muezzinVoice: e.target.value })}>
-            {voices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-          <button className="btn-ghost" onClick={() => test(adhan.muezzinVoice, adhan.volume)} aria-label="تجربة الصوت"><Icon name="play" /></button>
-        </div>
-        <label className="label" htmlFor="fvoice">صوت أذان الفجر</label>
-        <div className="mb-3 flex gap-2">
-          <select id="fvoice" className="input" value={adhan.fajrVoice ?? ''} onChange={(e) => setAdhan({ fajrVoice: e.target.value || undefined })}>
-            <option value="">نفس صوت المؤذن</option>
-            {voices.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-          <button className="btn-ghost" onClick={() => test(adhan.fajrVoice || adhan.muezzinVoice, adhan.volume)} aria-label="تجربة صوت الفجر"><Icon name="play" /></button>
-        </div>
-        {!voices.some(([k]) => !k.startsWith('builtin:')) && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">لم تُضَف أصوات أذان بعد. ارفعها من <Link className="underline" to="/settings#files">الإعدادات ← الملفات والتطوير</Link>.</p>}
-        <label className="label" htmlFor="avol">مستوى صوت الأذان: {adhan.volume}%</label>
-        <input id="avol" type="range" min={10} max={100} value={adhan.volume} className="w-full accent-teal-700" onChange={(e) => setAdhan({ volume: Number(e.target.value) })} />
-        <button className="btn-ghost mt-2 w-full" onClick={() => testing?.stop()}>إيقاف التجربة</button>
-        {credits.length > 0 && (
-          <details className="mt-3 text-xs text-slate-500">
-            <summary className="cursor-pointer">مصادر تسجيلات الأذان ورخصها</summary>
-            <ul className="mt-2 grid gap-1">
-              {credits.map((v) => <li key={v.id}>{v.name} — {v.author ? `${v.author}، ` : ''}<a className="underline" href={v.source} target="_blank" rel="noreferrer">المصدر</a>، رخصة {v.license}</li>)}
-            </ul>
-          </details>
-        )}
-      </section>
+    <Page title="المنبّه" back actions={<Link to="/night" className="btn-ghost !min-h-10 !px-3 text-sm">🌙 الوضع الليلي</Link>}>
+      <Link to="/adhan" className="card mb-4 flex items-center gap-3 !p-4">
+        <span className="text-3xl" aria-hidden>🕌</span>
+        <span className="flex-1"><b>الأذان والتذكير بذكر الله</b><br /><span className="text-sm text-slate-500">صوت المؤذن، الأذان والتطبيق مغلق، رسائل التذكير</span></span>
+        <span aria-hidden>←</span>
+      </Link>
 
       <section className="mb-4">
         <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">المنبّهات</h2><button className="btn-primary !min-h-10" onClick={() => setForm(blank())}><Icon name="plus" />منبّه</button></div>

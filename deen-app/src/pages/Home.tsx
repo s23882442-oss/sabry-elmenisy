@@ -58,6 +58,7 @@ export default function Home() {
     };
   }, [today]);
 
+  const pushOn = useLiveQuery(() => getSetting('pushEnabled', false), [], null as boolean | null);
   const statusOf = (p: PrayerName) => summary?.logs.find((l) => l.prayer === p)?.status;
 
   return (
@@ -79,6 +80,14 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {pushOn === false && (
+        <Link to="/adhan" className="card mb-4 flex items-center gap-3 !p-3 ring-2 ring-teal-600">
+          <span className="text-2xl" aria-hidden>🕌</span>
+          <span className="flex-1 text-sm"><b>فعّل الأذان والتذكير بذكر الله</b><br /><span className="text-slate-500">ليصلك الأذان في موعده حتى والتطبيق مغلق</span></span>
+          <span aria-hidden>←</span>
+        </Link>
+      )}
 
       {t && (
         <section className="card mb-4">

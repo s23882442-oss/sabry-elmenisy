@@ -2,7 +2,9 @@ import { db, getSetting, type AdhanSettings, type Alarm } from '../db/db';
 import { playSound, type Playing } from './audio';
 import { dueKey, nextOccurrence } from './alarmRules';
 import { ymd } from './date';
-import { getDayTimes, PRAYER_AR, PRAYERS5, atTime } from './prayerTimes';
+import { getDayTimes, PRAYER_AR, PRAYERS5, atTime, type Prayer5 } from './prayerTimes';
+import { DHIKR_TITLE, dhikrPhrases, dhikrSlots, getDhikrReminder, phraseFor } from './reminders';
+import { syncPush } from './push';
 
 export interface Reminders {
   prayerBefore: { enabled: boolean; minutes: number };
@@ -20,7 +22,7 @@ export const DEFAULT_REMINDERS: Reminders = {
 };
 export const DEFAULT_ADHAN: AdhanSettings = { perPrayer: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, muezzinVoice: 'bundled:adhan-makkah.mp3', fajrVoice: 'bundled:adhan-fajr-malmo.mp3', volume: 80 };
 
-export interface Ringing { kind: 'alarm' | 'adhan'; title: string; body: string; alarm?: Alarm; playing: Playing }
+export interface Ringing { kind: 'alarm' | 'adhan'; title: string; body: string; alarm?: Alarm; playing: Playing; replay?: () => void }
 
 // متجر بسيط لحالة الرنين الحالية
 let ringing: Ringing | null = null;
@@ -30,11 +32,25 @@ export const getRinging = () => ringing;
 function setRinging(r: Ringing | null) { ringing?.playing.stop(); ringing = r; subs.forEach((f) => f()); }
 
 /** يعرض شاشة الرنين فورًا ثم يبدأ الصوت؛ لو أُوقف قبل بدء الصوت يُوقف الصوت فور بدئه */
-function ring(r: Omit<Ringing, 'playing'>, start: () => Promise<Playing>) {
+function ring(r: Omit<Ringing, 'playing' | 'replay'>, start: () => Promise<Playing>) {
   let sound: Playing | null = null, stopped = false;
-  const entry: Ringing = { ...r, playing: { stop: () => { stopped = true; sound?.stop(); } } };
+  const go = () => { sound?.stop(); start().then((s) => { sound = s; if (stopped) s.stop(); }).catch(() => undefined); };
+  // «إعادة تشغيل الصوت»: إن منع المتصفح التشغيل التلقائي (مثلًا عند الفتح من الإشعار)
+  const entry: Ringing = { ...r, playing: { stop: () => { stopped = true; sound?.stop(); } }, replay: () => { stopped = false; go(); } };
   setRinging(entry);
-  start().then((s) => { sound = s; if (stopped) s.stop(); }).catch(() => undefined);
+  go();
+}
+
+/** تشغيل الأذان الآن (من الإشعار أو للتجربة) */
+export async function ringAdhan(p: Prayer5, body = '') {
+  const adhan = await getSetting<AdhanSettings>('adhan', DEFAULT_ADHAN);
+  firedOnce(`adhan ${ymd()} ${p}`);
+  ring({ kind: 'adhan', title: `أذان ${PRAYER_AR[p]}`, body }, () => playSound((p === 'fajr' && adhan.fajrVoice) || adhan.muezzinVoice, adhan.volume, false));
+}
+
+/** تنبيه لطيف داخل التطبيق (يظهر أعلى الشاشة) */
+export function toast(text: string, title?: string) {
+  window.dispatchEvent(new CustomEvent('deen-toast', { detail: { text, title } }));
 }
 
 export function stopRinging() { setRinging(null); }
@@ -56,11 +72,11 @@ function firedOnce(key: string): boolean {
   } catch { return false; }
 }
 
-export async function notify(title: string, body: string, tag: string) {
+export async function notify(title: string, body: string, tag: string, o: { gentle?: boolean; silent?: boolean } = {}) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker?.getRegistration();
-    const opts = { body, tag, icon: './icons/icon-192.png', badge: './icons/icon-192.png', lang: 'ar', dir: 'rtl' as const, requireInteraction: true, vibrate: [300, 100, 300] };
+    const opts = { body, tag, icon: './icons/icon-192.png', badge: './icons/icon-192.png', lang: 'ar', dir: 'rtl' as const, requireInteraction: !o.gentle, silent: !!o.silent, vibrate: o.gentle ? [200, 100, 200] : [300, 100, 300] };
     if (reg) await reg.showNotification(title, opts); else new Notification(title, opts);
   } catch { /* الإشعارات غير متاحة */ }
 }
@@ -111,8 +127,20 @@ async function tick() {
 
 
   const inWindow = (time: string) => { const d = now.getTime() - atTime(today, time).getTime(); return d >= 0 && d < 120000; };
-  if (rem.morning.enabled && inWindow(rem.morning.time) && !firedOnce(`morning ${today}`)) notify('أذكار الصباح', 'حان وقت أذكار الصباح', 'morning');
-  if (rem.evening.enabled && inWindow(rem.evening.time) && !firedOnce(`evening ${today}`)) notify('أذكار المساء', 'حان وقت أذكار المساء', 'evening');
+  if (rem.morning.enabled && inWindow(rem.morning.time) && !firedOnce(`morning ${today}`)) { notify('أذكار الصباح', 'حان وقت أذكار الصباح', 'morning', { gentle: true }); toast('حان وقت أذكار الصباح', 'أذكار الصباح'); }
+  if (rem.evening.enabled && inWindow(rem.evening.time) && !firedOnce(`evening ${today}`)) { notify('أذكار المساء', 'حان وقت أذكار المساء', 'evening', { gentle: true }); toast('حان وقت أذكار المساء', 'أذكار المساء'); }
+
+  // التذكير بذكر الله
+  const dr = await getDhikrReminder();
+  if (dr.enabled) {
+    const slots = dhikrSlots(dr);
+    const i = slots.findIndex((hm) => inWindow(hm));
+    if (i >= 0 && !firedOnce(`dhikr ${today} ${slots[i]}`)) {
+      const phrase = phraseFor(today, i, await dhikrPhrases(dr));
+      notify(DHIKR_TITLE, phrase, `dhikr-${atTime(today, slots[i]).getTime()}`, { gentle: true, silent: dr.silent });
+      toast(phrase, DHIKR_TITLE);
+    }
+  }
   if (rem.review.enabled && inWindow(rem.review.time) && !firedOnce(`review ${today}`)) {
     const n = await db.memItems.where('dueDate').belowOrEqual(today).count();
     if (n) notify('مراجعة الحفظ', `لديك ${n} مراجعة اليوم`, 'review');
@@ -144,6 +172,10 @@ export function startScheduler() {
   setInterval(run, 15000);
   planTriggers();
   setInterval(planTriggers, 3600_000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+  // جدول الإشعارات والتطبيق مغلق (يُحدَّث عند الفتح وكل ساعة)
+  const sync = () => syncPush().catch((e) => console.warn('push', e));
+  setTimeout(sync, 3000);
+  setInterval(sync, 3600_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(); sync(); } });
 
 }

@@ -8,6 +8,8 @@ import { db, getSetting, setSetting, type FileKind } from '../db/db';
 import { getFontSize, getTheme, setFontSize, setTheme, type Theme } from '../lib/theme';
 import { DUBAI, detectLocation, getLocation, getMonthTimes, type Loc } from '../lib/prayerTimes';
 import { DEFAULT_REMINDERS, type Reminders } from '../lib/scheduler';
+import { requestSync } from '../lib/push';
+import { Link } from 'react-router-dom';
 import { importQuranMeta, importQuranText, sha256, type QuranMeta, type QuranSource } from '../lib/quran';
 import { playSound, unlockAudio, type Playing } from '../lib/audio';
 import { exportAll, importAll, journalMarkdown, notesMarkdown, quotesMarkdown, wipeAll } from '../lib/backup';
@@ -53,7 +55,7 @@ export default function Settings() {
 
   useEffect(() => { if (loc.hash) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 100); }, [loc.hash]);
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 3500); };
-  const setRem = (p: Partial<Reminders>) => setSetting('reminders', { ...rem, ...p });
+  const setRem = async (p: Partial<Reminders>) => { await setSetting('reminders', { ...rem, ...p }); requestSync(); };
   const themes: [Theme, string][] = [['system', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'داكن']];
   const monthSrc = timesCache.find((c) => c.month === ymd().slice(0, 7));
 
@@ -91,6 +93,7 @@ export default function Settings() {
       </Section>
 
       <Section title="التنبيهات">
+        <Link to="/adhan" className="btn-primary mb-3 w-full">🕌 إعداد الأذان والتذكير بذكر الله</Link>
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="text-sm">حالة الإشعارات: <b>{perm === 'granted' ? 'مسموحة ✓' : perm === 'denied' ? 'مرفوضة' : 'لم تُطلب'}</b></span>
           {perm !== 'granted' && <button className="btn-primary !min-h-10" onClick={async () => { unlockAudio(); if (typeof Notification === 'undefined') return flash('متصفحك لا يدعم الإشعارات. على آيفون: ثبّت التطبيق على الشاشة الرئيسية أولًا.'); setPerm(await Notification.requestPermission()); }}>اسمح بالإشعارات</button>}

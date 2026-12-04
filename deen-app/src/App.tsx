@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { autoLoadBundled } from './lib/quran';
 import { startAutoUpdate } from './lib/update';
 import TabBar from './components/TabBar';
@@ -25,6 +25,8 @@ import DhikrPage from './pages/Dhikr';
 import Hadith from './pages/Hadith';
 import Journal from './pages/Journal';
 import Alarms from './pages/Alarms';
+import Adhan from './pages/Adhan';
+import GlobalToast from './components/GlobalToast';
 import NightMode from './pages/NightMode';
 import Books from './pages/Books';
 import Quotes from './pages/Quotes';
@@ -37,7 +39,8 @@ import Khatma from './pages/Khatma';
 import Search from './pages/Search';
 import Reports from './pages/Reports';
 import { FIQH, SEERAH, TrackEntry, TrackHome } from './pages/StudyTrack';
-import { getRinging, startScheduler } from './lib/scheduler';
+import { getRinging, ringAdhan, startScheduler } from './lib/scheduler';
+import { PRAYERS5, type Prayer5 } from './lib/prayerTimes';
 import { unlockAudio } from './lib/audio';
 import { carryOverTasks } from './lib/tasks';
 import { ymd } from './lib/date';
@@ -45,7 +48,16 @@ import { ymd } from './lib/date';
 const BookReader = lazy(() => import('./pages/BookReader'));
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  // فتح التطبيق من إشعار الأذان: يبدأ الأذان إن كان الموعد قريبًا
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (q.get('ring') !== 'adhan') return;
+    const p = q.get('p') as Prayer5, at = Number(q.get('at'));
+    navigate(pathname, { replace: true });
+    if (PRAYERS5.includes(p) && Math.abs(Date.now() - at) < 20 * 60000) ringAdhan(p, new Date(at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }));
+  }, [search, pathname, navigate]);
   useEffect(() => {
     startScheduler();
     carryOverTasks(ymd());
@@ -54,6 +66,7 @@ export default function App() {
     autoLoadBundled(); // نص المصحف وبياناته المضمّنان يُستوردان مرة واحدة
     const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as unknown as { __bip?: Event }).__bip = e; });
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
@@ -69,6 +82,7 @@ export default function App() {
           <Route path="/ketab" element={<Ketab />} />
           <Route path="/sites" element={<Sites />} />
           <Route path="/archive" element={<Archive />} />
+          <Route path="/adhan" element={<Adhan />} />
           <Route path="/quran/plans" element={<MemPlans />} />
           <Route path="/review" element={<Review />} />
           <Route path="/quran/khatma" element={<Khatma />} />
@@ -101,6 +115,7 @@ export default function App() {
       </Suspense>
       {pathname !== '/night' && <TabBar />}
       <RingingOverlay />
+      <GlobalToast />
     </>
   );
 }
