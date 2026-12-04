@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
+import KetabProxySetup from '../components/KetabProxySetup';
 import { arNum } from '../lib/date';
 import { copyText } from '../lib/share';
 import {
-  KETAB_SITE, KetabError, bookIndex, bookUrl, getRefs, readUrl, refText, removeRef, saveRef, searchBooks, siteSearchUrl, updateRef,
+  KETAB_SITE, KetabError, bookIndex, getProxy, bookUrl, getRefs, readUrl, refText, removeRef, saveRef, searchBooks, siteSearchUrl, updateRef,
   type KetabBook, type KetabIndexEntry,
 } from '../lib/ketab';
 
@@ -86,6 +87,7 @@ export default function Ketab() {
   const [msg, setMsg] = useState('');
   const [tab, setTab] = useState<'search' | 'refs'>('search');
   const refs = useLiveQuery(() => getRefs(), [], []);
+  const proxy = useLiveQuery(() => getProxy(), [], '');
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 2200); };
 
   const lastRun = useRef('');
@@ -133,10 +135,17 @@ export default function Ketab() {
             المحتوى ملك أصحابه؛ التطبيق يحفظ روابط المراجع فقط. تأكد من الطبعة ودرجة الأحاديث من الكتاب نفسه.
           </p>
 
-          {err && (
+          {err && err.kind === 'network' && !proxy && (
+            <section className="card mb-4 ring-2 ring-amber-400">
+              <h2 className="mb-2 font-bold">لتشغيل البحث داخل التطبيق</h2>
+              <KetabProxySetup onReady={() => run(1)} />
+              <a className="btn-ghost mt-3 w-full" href={q.trim() ? siteSearchUrl(q.trim()) : KETAB_SITE} {...ext}>أو ابحث على الموقع الآن ↗</a>
+            </section>
+          )}
+          {err && !(err.kind === 'network' && !proxy) && (
             <div className="card mb-4 text-center">
-              <p className="font-bold">{err.kind === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر البحث من داخل التطبيق'}</p>
-              <p className="mb-3 text-sm text-slate-500">{err.kind === 'offline' ? 'اتصل بالإنترنت ثم أعد المحاولة. مراجعك المحفوظة متاحة بدون إنترنت.' : `${err.message}. يمكنك البحث على الموقع مباشرة.`}</p>
+              <p className="font-bold">{err.kind === 'offline' ? 'لا يوجد اتصال بالإنترنت' : err.kind === 'proxy' ? 'الوسيط لا يرد' : 'تعذّر البحث من داخل التطبيق'}</p>
+              <p className="mb-3 text-sm text-slate-500">{err.kind === 'offline' ? 'اتصل بالإنترنت ثم أعد المحاولة. مراجعك المحفوظة متاحة بدون إنترنت.' : err.kind === 'proxy' ? 'تأكد من رابط الوسيط في «إعداد وسيط البحث» أسفل الصفحة، أو ابحث على الموقع مباشرة.' : `${err.message}. يمكنك البحث على الموقع مباشرة.`}</p>
               <div className="flex gap-2">
                 <button className="btn-ghost flex-1" onClick={() => run(1)}>إعادة المحاولة</button>
                 <a className="btn-primary flex-1" href={q.trim() ? siteSearchUrl(q.trim()) : KETAB_SITE} {...ext}>فتح الموقع ↗</a>
@@ -150,6 +159,12 @@ export default function Ketab() {
               <ul className="grid gap-3">{books.map((b) => <BookCard key={b.id} b={b} flash={flash} />)}</ul>
               {hasMore && <button className="btn-ghost mt-3 w-full" disabled={busy} onClick={() => run(page + 1)}>{busy ? 'جارٍ التحميل...' : 'المزيد'}</button>}
             </>
+          )}
+          {!(err && err.kind === 'network' && !proxy) && (
+            <details className="card mt-6 text-sm">
+              <summary className="cursor-pointer font-bold">إعداد وسيط البحث {proxy ? '✓' : ''}</summary>
+              <div className="mt-3"><KetabProxySetup onReady={() => q.trim().length >= 2 && run(1)} /></div>
+            </details>
           )}
         </>
       ) : refs.length === 0 ? (

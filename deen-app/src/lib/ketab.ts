@@ -22,12 +22,41 @@ export const siteSearchUrl = (q: string) => `${KETAB_SITE}/search?q=${encodeURIC
 const strip = (s: unknown) => String(s ?? '').replace(/<[^>]*>/g, '').trim();
 
 export class KetabError extends Error {
-  constructor(public kind: 'offline' | 'network' | 'api', msg: string) { super(msg); }
+  constructor(public kind: 'offline' | 'network' | 'proxy' | 'api', msg: string) { super(msg); }
+}
+
+/** رابط وسيط Cloudflare الخاص بالمستخدم (الموقع لا يسمح بالقراءة المباشرة من المتصفح) */
+export const getProxy = () => getSetting<string>('ketabProxy', '');
+export function normalizeProxy(raw: string): string | null {
+  let v = raw.trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'https:') return null;
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+  } catch { return null; }
+}
+export async function setProxy(raw: string) {
+  const v = normalizeProxy(raw);
+  if (v === null) throw new Error('الرابط غير صحيح، يجب أن يبدأ بـ https://');
+  await setSetting('ketabProxy', v);
+  return v;
+}
+/** يتأكد أن الوسيط يعمل ويرد على طلبات هذا التطبيق */
+export async function testProxy(base: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    const r = await fetch(`${base}/health`);
+    if (r.status === 403) return { ok: false, message: 'الوسيط رفض الطلب: تأكد أن عنوان موقع التطبيق مكتوب في ALLOWED_ORIGINS' };
+    const j = await r.json();
+    return j?.ok ? { ok: true, message: 'الوسيط يعمل ✓' } : { ok: false, message: 'الرابط لا يبدو وسيط ديني اليومي' };
+  } catch { return { ok: false, message: 'تعذّر الوصول للوسيط. تأكد من الرابط ومن نشر الكود (Deploy)' }; }
 }
 
 async function get(path: string, params: Record<string, string | number>) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new KetabError('offline', 'لا يوجد اتصال بالإنترنت');
-  const u = new URL(`${API}/${path}`);
+  const proxy = await getProxy();
+  const u = new URL(`${proxy ? `${proxy}/api/v2` : API}/${path}`);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
   let r: Response;
   try {
@@ -36,7 +65,7 @@ async function get(path: string, params: Record<string, string | number>) {
     r = await fetch(u, { signal: ctl.signal, headers: { Accept: 'application/json' } });
     clearTimeout(t);
   } catch {
-    throw new KetabError('network', 'تعذّر الاتصال بموقع جامع الكتب الإسلامية');
+    throw new KetabError(proxy ? 'proxy' : 'network', proxy ? 'تعذّر الاتصال بالوسيط' : 'تعذّر الاتصال بموقع جامع الكتب الإسلامية');
   }
   let j: { code?: number; data?: unknown; meta?: { last_page?: number; current_page?: number; total?: number } };
   try { j = await r.json(); } catch { throw new KetabError('api', 'رد غير متوقع من الموقع'); }
