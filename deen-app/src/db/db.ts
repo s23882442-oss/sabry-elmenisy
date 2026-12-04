@@ -44,7 +44,7 @@ export interface Note { id?: number; title: string; body: string; tags: string[]
 export interface JournalEntry { date: string; body: string; mood?: string; updatedAt: number }
 export interface Task { id?: number; title: string; date: string; done: boolean; carriedFrom?: string; sortOrder: number }
 
-export interface MediaItem { id?: number; url: string; title: string; type: 'video' | 'podcast'; series?: string; status: 'todo' | 'listening' | 'done'; note?: string; addedAt: number }
+export interface MediaItem { id?: number; url: string; title: string; type: 'video' | 'podcast'; series?: string; status: 'todo' | 'listening' | 'done'; note?: string; addedAt: number; /** موضع المشاهدة بالثواني (يوتيوب داخل التطبيق) */ pos?: number }
 
 export type PrayerToggle = Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>;
 export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; /** صوت خاص بالفجر (فيه «الصلاة خير من النوم»)، فارغ = نفس صوت المؤذن */ fajrVoice?: string; volume: number }
