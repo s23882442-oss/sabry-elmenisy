@@ -26,7 +26,12 @@ export class KetabError extends Error {
 }
 
 /** رابط وسيط Cloudflare الخاص بالمستخدم (الموقع لا يسمح بالقراءة المباشرة من المتصفح) */
-export const getProxy = () => getSetting<string>('ketabProxy', '');
+/** وسيط صاحب التطبيق على Cloudflare (يُستخدم تلقائيًا ما لم يُحدَّد غيره من الإعدادات) */
+export const DEFAULT_PROXY = 'https://ketab-proxy.sabryelemenisy.workers.dev';
+export const getProxy = async () => {
+  const v = await getSetting<string | null>('ketabProxy', null);
+  return v === null || v === '' ? DEFAULT_PROXY : v;
+};
 export function normalizeProxy(raw: string): string | null {
   let v = raw.trim();
   if (!v) return '';
