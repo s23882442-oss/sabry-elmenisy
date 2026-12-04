@@ -59,6 +59,12 @@ export default function Search() {
           <span aria-hidden>📚</span>
         </Link>
       )}
+      {q.trim().length >= 2 && (
+        <Link to={`/sites?q=${encodeURIComponent(q.trim())}`} className="card mt-2 flex items-center justify-between !p-3">
+          <span><b>ابحث عن «{q.trim()}» في المواقع المرجعية</b><br /><span className="text-xs text-slate-500">الدرر السنية، الإسلام سؤال وجواب، الشبكة الإسلامية... · يحتاج إنترنت</span></span>
+          <span aria-hidden>🌐</span>
+        </Link>
+      )}
     </Page>
   );
 }

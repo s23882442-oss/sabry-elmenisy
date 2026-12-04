@@ -49,6 +49,8 @@ export interface DevRequest { id?: number; text: string; done: boolean; createdA
 export type FastKind = 'ramadan' | 'qada' | 'nafl' | 'other';
 export interface FastDay { date: string; kind: FastKind; note?: string }
 export interface Khatma { id?: number; startDate: string; days: number; position: number; createdAt: number; finishedAt?: string }
+/** موقع مرجعي إسلامي في المكتبة (رابط فقط، لا يُنسخ محتواه) */
+export interface RefSite { id?: number; name: string; url?: string; category: string; note?: string; sortOrder: number; builtin?: boolean }
 export interface QuranAyah { idx: number; sura: number; aya: number; text: string }
 
 export class DeenDB extends Dexie {
@@ -77,6 +79,7 @@ export class DeenDB extends Dexie {
   quran!: Table<QuranAyah, number>;
   fasts!: Table<FastDay, string>;
   khatmas!: Table<Khatma, number>;
+  sites!: Table<RefSite, number>;
 
   constructor() {
     super('my-daily-deen');
@@ -110,6 +113,9 @@ export class DeenDB extends Dexie {
     this.version(3).stores({
       fasts: 'date, kind',
       khatmas: '++id, createdAt',
+    });
+    this.version(4).stores({
+      sites: '++id, category, sortOrder',
     });
   }
 }
