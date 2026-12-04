@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page from '../components/Page';
 import Icon from '../components/Icon';
-import { db, type PrayerName } from '../db/db';
+import { db, getSetting, type PrayerName } from '../db/db';
+import { getQuranView } from '../lib/quranNav';
 import { useTimes } from '../hooks/useTimes';
 import { useNow } from '../hooks/useNow';
 import { arDate, arNum, ymd } from '../lib/date';
@@ -28,6 +29,11 @@ export default function Home() {
   const { today: t, tomorrow } = useTimes();
   const next = t ? nextPrayer(t, tomorrow, now) : null;
 
+  const readTo = useLiveQuery(async () => {
+    const [view, page, meta, last] = await Promise.all([getQuranView(), getSetting<number | null>('lastMushafPage', null), getSetting('quranMeta', null), getSetting<{ sura: number; aya: number } | null>('lastRead', null)]);
+    if (view === 'pages' && meta) return `/quran/page?p=${page ?? 1}`;
+    return last ? `/quran/read?s=${last.sura}&a=${last.aya}` : '/quran/read';
+  }, [], '/quran/read');
   const summary = useLiveQuery(async () => {
     const [logs, reads, dhikr, tasks, journal, dueMem, dueHadith] = await Promise.all([
       db.prayerLogs.where('date').equals(today).toArray(),
@@ -120,7 +126,7 @@ export default function Home() {
 
       <section className="grid grid-cols-2 gap-3">
         <Link to="/prayers" className="btn-primary"><Icon name="prayer" />سجّل صلاة</Link>
-        <Link to="/quran/read" className="btn-primary"><Icon name="quran" />ورد اليوم</Link>
+        <Link to={readTo} className="btn-primary"><Icon name="quran" />ورد اليوم</Link>
         <Link to="/tasks?new=1" className="btn-ghost"><Icon name="plus" />مهمة جديدة</Link>
         <Link to="/notes/new" className="btn-ghost"><Icon name="plus" />ملاحظة جديدة</Link>
         <Link to="/qibla" className="btn-ghost">🧭 القبلة</Link>

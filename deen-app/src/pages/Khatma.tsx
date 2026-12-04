@@ -6,6 +6,7 @@ import { db, getSetting, type Khatma as K } from '../db/db';
 import { arDate, arNum, parseYmd, ymd } from '../lib/date';
 import { getSuras, suraLabel, TOTAL_AYAHS, type QuranMeta } from '../lib/quran';
 import { khatmaStatus, unitStarts } from '../lib/khatma';
+import { getQuranView, readLink } from '../lib/quranNav';
 
 export async function activeKhatma(): Promise<K | undefined> {
   return (await db.khatmas.orderBy('createdAt').reverse().toArray()).find((k) => !k.finishedAt);
@@ -22,6 +23,7 @@ export async function advanceKhatma(toIdxInclusive: number) {
 export default function Khatma() {
   const today = ymd();
   const count = useLiveQuery(() => db.quran.count(), [], -1);
+  const view = useLiveQuery(() => getQuranView(), [], 'pages');
   const meta = useLiveQuery(() => getSetting<QuranMeta | null>('quranMeta', null), [], null);
   const suras = useLiveQuery(() => getSuras(), [count], []);
   const all = useLiveQuery(() => db.khatmas.orderBy('createdAt').reverse().toArray(), [], [] as K[]);
@@ -67,7 +69,7 @@ export default function Khatma() {
                 ? <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">متبقٍ لإكمال ورد اليوم: {arNum(ref.st.behind)} آية</p>
                 : <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">✓ أنهيت ورد اليوم</p>}
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Link className="btn-primary" to={ref.pos ? `/quran/read?s=${ref.pos.sura}&a=${ref.pos.aya}` : `/quran/read?s=${ref.from.sura}&a=${ref.from.aya}`}>اقرأ الآن</Link>
+                <Link className="btn-primary" to={ref.pos ? readLink(meta ? view : 'sura', ref.pos.sura, ref.pos.aya) : readLink(meta ? view : 'sura', ref.from.sura, ref.from.aya)}>اقرأ الآن</Link>
                 <button className="btn-ghost" disabled={ref.st.behind === 0} onClick={() => advanceKhatma(ref.st.portion!.to)}>أنهيت ورد اليوم</button>
               </div>
             </div>
