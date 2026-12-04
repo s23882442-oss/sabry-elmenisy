@@ -12,6 +12,7 @@ import { setPrayer } from '../lib/prayerLog';
 import DailyHadithCard from '../components/DailyHadithCard';
 import DailyAyahCard from '../components/DailyAyahCard';
 import { BackupNudge } from '../components/BackupCard';
+import RamadanCard from '../components/RamadanCard';
 
 function greeting(h: number) {
   if (h < 5) return 'ليلة طيبة';
@@ -85,6 +86,7 @@ export default function Home() {
       </section>
 
       <BackupNudge />
+      <RamadanCard now={now} />
       <DailyAyahCard now={now} />
       <DailyHadithCard now={now} />
 
@@ -147,6 +149,8 @@ export default function Home() {
         <Link to="/notes/new" className="btn-ghost"><Icon name="plus" />ملاحظة جديدة</Link>
         <Link to="/qibla" className="btn-ghost">🧭 القبلة</Link>
         <Link to="/reports" className="btn-ghost">📊 التقارير</Link>
+        <Link to="/calendar" className="btn-ghost">📅 التقويم الهجري</Link>
+        <Link to="/zakat" className="btn-ghost">🧮 الزكاة</Link>
       </section>
     </Page>
   );

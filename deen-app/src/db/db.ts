@@ -52,7 +52,7 @@ export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; 
 export interface Setting { key: string; value: unknown }
 
 /** ملفات يرفعها المستخدم: نص المصحف، بيانات السور، أصوات الأذان والمنبه */
-export type FileKind = 'quran-text' | 'quran-meta' | 'adhan' | 'alarm-sound';
+export type FileKind = 'quran-text' | 'quran-meta' | 'adhan' | 'alarm-sound' | 'recitation';
 export interface UserFile { id?: number; kind: FileKind; name: string; blob: Blob; license?: string; sourceUrl?: string; sha256?: string; addedAt: number }
 export interface DevRequest { id?: number; text: string; done: boolean; createdAt: number }
 export type FastKind = 'ramadan' | 'qada' | 'nafl' | 'other';

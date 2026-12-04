@@ -3,6 +3,7 @@ import { db } from '../db/db';
 import { arNum } from '../lib/date';
 import { hadithFor, loadDailyHadiths, sourceLabel, COLLECTION_AR, type DailyHadith } from '../lib/dailyHadith';
 import { shareText } from '../lib/share';
+import ImageShareButton from './ImageShare';
 
 /** بطاقة «حديث اليوم» في الصفحة الرئيسية */
 export default function DailyHadithCard({ now }: { now: Date }) {
@@ -36,6 +37,7 @@ export default function DailyHadithCard({ now }: { now: Date }) {
       <p className="mt-2 text-xs text-slate-500">المصدر: {src}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={async () => { const r = await shareText(`${h.t}\n\n— ${src}`); if (r === 'copied') flash('نُسخ الحديث ✓'); }}>مشاركة</button>
+        <ImageShareButton content={{ kind: 'hadith', text: h.t, source: src }} />
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={save}>حفظ في أحاديثي</button>
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={() => { setShift(shift + 1); setOpen(false); }} aria-label="حديث آخر">التالي ←</button>
         {shift !== 0 && <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={() => { setShift(0); setOpen(false); }}>حديث اليوم</button>}

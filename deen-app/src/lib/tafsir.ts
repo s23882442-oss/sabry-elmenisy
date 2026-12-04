@@ -4,10 +4,11 @@
  */
 import { getSetting, setSetting } from '../db/db';
 
-export type TafsirId = 'muyassar' | 'jalalayn';
-export const TAFSIRS: { id: TafsirId; name: string; by: string; mb: number }[] = [
+export type TafsirId = 'muyassar' | 'jalalayn' | 'en-sahih';
+export const TAFSIRS: { id: TafsirId; name: string; by: string; mb: number; ltr?: boolean }[] = [
   { id: 'muyassar', name: 'التفسير الميسّر', by: 'نخبة من العلماء — مجمع الملك فهد لطباعة المصحف الشريف', mb: 2.5 },
   { id: 'jalalayn', name: 'تفسير الجلالين', by: 'جلال الدين المحلي وجلال الدين السيوطي', mb: 1.9 },
+  { id: 'en-sahih', name: 'ترجمة المعاني (English)', by: 'Saheeh International — عن Tanzil.net (للاستخدام غير التجاري، دون تعديل)', mb: 0.9, ltr: true },
 ];
 const CACHE = 'tafsir-v1';
 const url = (id: TafsirId) => new URL(`./data/tafsir/${id}.json`, location.href).href;

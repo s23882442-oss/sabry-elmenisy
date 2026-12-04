@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getQada, totals } from '../lib/qada';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page from '../components/Page';
 import { db, getSetting, type PrayerName, type PrayerStatus } from '../db/db';
@@ -26,8 +28,14 @@ export default function Prayers() {
   const counts = STATUSES.slice(0, 3).map((s) => [s, ranged.filter((l) => PRAYERS5.includes(l.prayer as never) && l.status === s).length] as const);
   const days = Array.from({ length: span }, (_, i) => addDays(from, i));
 
+  const qada = useLiveQuery(async () => totals(await getQada()), []);
   return (
     <Page title="الصلاة">
+      <Link to="/qada" className="card mb-4 flex items-center gap-3 !p-3">
+        <span className="text-2xl" aria-hidden>🕋</span>
+        <span className="flex-1 text-sm"><b>قضاء الفوائت</b><br /><span className="text-slate-500">{qada?.owed ? `باقي ${arNum(qada.left)} صلاة · ${arNum(qada.pct)}٪` : 'سجّل صلواتك الفائتة وتابع قضاءها'}</span></span>
+        <span aria-hidden>←</span>
+      </Link>
       <div className="card mb-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <button className="btn-ghost !px-3" onClick={() => setDate(addDays(date, -1))}>السابق</button>
