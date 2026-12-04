@@ -11,8 +11,59 @@ export const DEFAULT_PHRASES = ['سبحان الله', 'الحمد لله', 'ل�
 export const DEFAULT_DHIKR_REMINDER: DhikrReminder = { enabled: false, every: 60, from: '08:00', to: '22:00', phrases: DEFAULT_PHRASES, useMyDhikr: false, silent: false };
 export const DHIKR_TITLE = 'تذكير: اذكر الله';
 
-export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test';
+export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test' | 'sunnah' | 'backup';
 export interface PushItem { at: number; title: string; body: string; tag: string; kind: ItemKind; url?: string; silent?: boolean }
+
+/** تذكيرات السنن والمناسبات (بالتقويم الهجري أم القرى مع إمكانية تعديل يوم أو يومين حسب بلدك) */
+export interface SunnahReminders {
+  friday: { enabled: boolean; time: string };
+  monThu: boolean;
+  whiteDays: boolean;
+  occasions: boolean;
+  /** وقت تذكيرات «غدًا» */
+  eveTime: string;
+  hijriOffset: number;
+}
+export const DEFAULT_SUNNAH: SunnahReminders = { friday: { enabled: false, time: '10:00' }, monThu: false, whiteDays: false, occasions: false, eveTime: '21:00', hijriOffset: 0 };
+export async function getSunnah(): Promise<SunnahReminders> { return { ...DEFAULT_SUNNAH, ...(await getSetting<Partial<SunnahReminders>>('sunnahReminders', {})) }; }
+
+const HIJRI_FMT = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch { return null; } })();
+const HIJRI_AR = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { month: 'long' }); } catch { return null; } })();
+/** اليوم والشهر الهجريان لتاريخ ميلادي (yyyy-mm-dd) مع تعديل بالأيام */
+export function hijriOf(date: string, offset = 0): { d: number; m: number; y: number; monthAr: string } | null {
+  if (!HIJRI_FMT) return null;
+  const t = parseYmd(date); t.setHours(12); t.setDate(t.getDate() + offset);
+  const parts = Object.fromEntries(HIJRI_FMT.formatToParts(t).map((p) => [p.type, p.value]));
+  const d = parseInt(parts.day, 10), m = parseInt(parts.month, 10), y = parseInt(parts.year, 10);
+  return Number.isFinite(d) && Number.isFinite(m) ? { d, m, y, monthAr: HIJRI_AR?.format(t) ?? '' } : null;
+}
+
+const OCCASIONS: Record<string, string> = {
+  '9-1': 'غدًا أول أيام شهر رمضان حسب التقويم — تأكد من إعلان رؤية الهلال في بلدك',
+  '10-1': 'غدًا عيد الفطر حسب التقويم — تأكد من الإعلان الرسمي في بلدك',
+  '12-1': 'غدًا تبدأ العشر الأوائل من ذي الحجة',
+  '12-9': 'غدًا يوم عرفة (٩ ذو الحجة)',
+  '12-10': 'غدًا عيد الأضحى (١٠ ذو الحجة)',
+  '1-1': 'غدًا أول أيام السنة الهجرية الجديدة (١ محرم)',
+  '1-9': 'غدًا تاسوعاء (٩ محرم)',
+  '1-10': 'غدًا يوم عاشوراء (١٠ محرم)',
+};
+
+/** تذكيرات يوم واحد */
+export function sunnahItems(date: string, s: SunnahReminders): PushItem[] {
+  const out: PushItem[] = [];
+  const wd = parseYmd(date).getDay();
+  if (s.friday.enabled && wd === 5) out.push({ at: atTime(date, s.friday.time).getTime(), kind: 'sunnah', tag: `friday-${date}`, title: 'يوم الجمعة', body: 'تذكير بقراءة سورة الكهف والإكثار من الصلاة على النبي ﷺ', url: './#/quran/read?s=18&a=1' });
+  const eve = atTime(date, s.eveTime).getTime();
+  if (s.monThu && (wd === 0 || wd === 3)) out.push({ at: eve, kind: 'sunnah', tag: `fast-${date}`, title: 'تذكير بالصيام', body: `غدًا ${wd === 0 ? 'الاثنين' : 'الخميس'}: تذكير بصيام التطوع لمن أراد`, url: './#/fasting' });
+  const tomorrow = hijriOf(addDays(date, 1), s.hijriOffset);
+  if (tomorrow) {
+    if (s.whiteDays && tomorrow.d === 13) out.push({ at: eve + 1000, kind: 'sunnah', tag: `white-${date}`, title: 'الأيام البيض', body: `تبدأ الأيام البيض غدًا (١٣–١٥ ${tomorrow.monthAr})`, url: './#/fasting' });
+    const occ = OCCASIONS[`${tomorrow.m}-${tomorrow.d}`];
+    if (s.occasions && occ) out.push({ at: eve + 2000, kind: 'sunnah', tag: `occ-${date}`, title: 'تذكير بمناسبة', body: occ });
+  }
+  return out;
+}
 
 const toMin = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 const toHm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
@@ -42,7 +93,7 @@ const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 /** يبني كل التنبيهات للأيام القادمة (تُستخدم للإشعارات والتطبيق مغلق) */
 export function computeItems(o: {
-  now: Date; days: DayTimes[]; adhan: AdhanSettings; rem: Reminders; dhikr: DhikrReminder; phrases: string[]; alarms: Alarm[];
+  now: Date; days: DayTimes[]; adhan: AdhanSettings; rem: Reminders; dhikr: DhikrReminder; phrases: string[]; alarms: Alarm[]; sunnah?: SunnahReminders;
 }): PushItem[] {
   const out: PushItem[] = [];
   const nowMs = o.now.getTime();
@@ -54,6 +105,7 @@ export function computeItems(o: {
     }
     if (o.rem.morning.enabled) out.push({ at: atTime(d.date, o.rem.morning.time).getTime(), kind: 'adhkar', tag: 'morning', title: 'أذكار الصباح', body: 'حان وقت أذكار الصباح', url: './#/dhikr' });
     if (o.rem.evening.enabled) out.push({ at: atTime(d.date, o.rem.evening.time).getTime(), kind: 'adhkar', tag: 'evening', title: 'أذكار المساء', body: 'حان وقت أذكار المساء', url: './#/dhikr' });
+    if (o.sunnah) out.push(...sunnahItems(d.date, o.sunnah));
     if (o.dhikr.enabled) {
       dhikrSlots(o.dhikr).forEach((hm, i) => {
         const at = atTime(d.date, hm).getTime();
@@ -90,5 +142,17 @@ export async function buildSchedule(now = new Date(), nDays = 14): Promise<PushI
     rem: await getReminders(),
     phrases: dhikr.enabled ? await dhikrPhrases(dhikr) : [],
     alarms: (await db.alarms.toArray()).filter((a) => a.enabled),
-  });
+    sunnah: await getSunnah(),
+  }).concat(await backupItem(now)).sort((a, b) => a.at - b.at);
+}
+
+/** تذكير بالنسخ الاحتياطي في موعده (الساعة ٨ مساءً) */
+async function backupItem(now: Date): Promise<PushItem[]> {
+  const p = { remind: true, everyDays: 7, ...(await getSetting<Partial<{ remind: boolean; everyDays: number }>>('backupPrefs', {})) };
+  if (!p.remind) return [];
+  const last = (await getSetting<number>('lastBackupAt', 0)) || (await getSetting<number>('installedAt', now.getTime()));
+  const due = new Date(Math.max(last + p.everyDays * 86400000, now.getTime() + 60000));
+  due.setHours(20, 0, 0, 0);
+  if (due.getTime() <= now.getTime()) due.setDate(due.getDate() + 1);
+  return [{ at: due.getTime(), kind: 'backup', tag: 'backup', title: 'النسخة الاحتياطية', body: 'حان وقت حفظ نسخة احتياطية من بياناتك', url: './#/settings#backup' }];
 }

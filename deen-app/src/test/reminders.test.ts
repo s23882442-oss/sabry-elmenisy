@@ -44,3 +44,31 @@ describe('جدول الإشعارات', () => {
     expect(items.filter((i) => i.tag === 'morning')).toHaveLength(1);
   });
 });
+
+import { DEFAULT_SUNNAH, hijriOf, sunnahItems } from '../lib/reminders';
+describe('sunnah reminders', () => {
+  const all = { ...DEFAULT_SUNNAH, friday: { enabled: true, time: '10:00' }, monThu: true, whiteDays: true, occasions: true };
+  it('friday and mon/thu eves', () => {
+    expect(sunnahItems('2026-12-04', all).map((i) => i.tag)).toContain('friday-2026-12-04'); // جمعة
+    expect(sunnahItems('2026-12-06', all).find((i) => i.tag.startsWith('fast-'))?.body).toContain('الاثنين'); // أحد
+    expect(sunnahItems('2026-12-09', all).find((i) => i.tag.startsWith('fast-'))?.body).toContain('الخميس'); // أربعاء
+    expect(sunnahItems('2026-12-05', all).filter((i) => i.tag.startsWith('fast-') || i.tag.startsWith('friday-'))).toHaveLength(0);
+    expect(sunnahItems('2026-12-04', DEFAULT_SUNNAH)).toHaveLength(0);
+  });
+  it('hijri occasions with offset', () => {
+    // نبحث عن اليوم الذي يسبق ٩ ذي الحجة في سنة كاملة
+    let arafahEve = '';
+    for (let i = 0; i < 400 && !arafahEve; i++) {
+      const d = new Date(2026, 0, 1 + i); const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (sunnahItems(s, all).some((x) => x.body.includes('عرفة'))) arafahEve = s;
+    }
+    expect(arafahEve).not.toBe('');
+    const nd = new Date(arafahEve); nd.setDate(nd.getDate() + 1);
+    const h = hijriOf(`${nd.getFullYear()}-${String(nd.getMonth() + 1).padStart(2, '0')}-${String(nd.getDate()).padStart(2, '0')}`)!;
+    expect([h.m, h.d]).toEqual([12, 9]);
+    // تعديل +١: تتقدّم المناسبة يومًا
+    const shifted = sunnahItems(arafahEve, { ...all, hijriOffset: 1 }).some((x) => x.body.includes('عرفة'));
+    expect(shifted).toBe(false);
+    expect(sunnahItems(arafahEve, all).find((x) => x.tag.startsWith('white-'))).toBeUndefined();
+  });
+});

@@ -60,6 +60,8 @@ export interface FastDay { date: string; kind: FastKind; note?: string }
 export interface Khatma { id?: number; startDate: string; days: number; position: number; createdAt: number; finishedAt?: string }
 /** موقع مرجعي إسلامي في المكتبة (رابط فقط، لا يُنسخ محتواه) */
 export interface RefSite { id?: number; name: string; url?: string; category: string; note?: string; sortOrder: number; builtin?: boolean }
+/** كتب الحديث المنزّلة (مكتبة الحديث) */
+export interface LibHadith { book: string; n: number; sec: number; t: string; g?: { name: string; grade: string }[] }
 export interface QuranAyah { idx: number; sura: number; aya: number; text: string }
 
 export class DeenDB extends Dexie {
@@ -86,6 +88,7 @@ export class DeenDB extends Dexie {
   files!: Table<UserFile, number>;
   devRequests!: Table<DevRequest, number>;
   quran!: Table<QuranAyah, number>;
+  hadithLib!: Table<LibHadith, [string, number]>;
   fasts!: Table<FastDay, string>;
   khatmas!: Table<Khatma, number>;
   sites!: Table<RefSite, number>;
@@ -125,6 +128,9 @@ export class DeenDB extends Dexie {
     });
     this.version(4).stores({
       sites: '++id, category, sortOrder',
+    });
+    this.version(5).stores({
+      hadithLib: '[book+n], book, [book+sec]',
     });
   }
 }

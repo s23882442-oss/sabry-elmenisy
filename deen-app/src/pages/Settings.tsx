@@ -6,6 +6,8 @@ import Icon from '../components/Icon';
 import PlatformNote from '../components/PlatformNote';
 import { db, getSetting, setSetting, type FileKind } from '../db/db';
 import { getFontSize, getTheme, setFontSize, setTheme, type Theme } from '../lib/theme';
+import CalcPicker from '../components/CalcPicker';
+import BackupCard from '../components/BackupCard';
 import { DUBAI, detectLocation, getLocation, getMonthTimes, type Loc } from '../lib/prayerTimes';
 import { DEFAULT_REMINDERS, type Reminders } from '../lib/scheduler';
 import { requestSync } from '../lib/push';
@@ -78,7 +80,8 @@ export default function Settings() {
 
       <Section title="الموقع ومواقيت الصلاة">
         <p className="mb-2 text-sm">الموقع الحالي: <b>{place.label}</b> <span dir="ltr" className="text-xs text-slate-500">({place.lat.toFixed(3)}, {place.lng.toFixed(3)})</span></p>
-        <p className="mb-3 text-sm text-slate-500">طريقة الحساب: دبي (الهيئة العامة للشؤون الإسلامية). {monthSrc ? `مواقيت هذا الشهر محفوظة (${monthSrc.source === 'aladhan' ? 'من Aladhan' : 'محسوبة على الجهاز'}).` : ''}</p>
+        <div className="mb-3"><CalcPicker /></div>
+        {monthSrc && <p className="mb-3 text-sm text-slate-500">مواقيت هذا الشهر محفوظة ({monthSrc.source === 'aladhan' ? 'من Aladhan' : 'محسوبة على الجهاز'}).</p>}
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-primary" onClick={() => run('تم تحديد موقعك', async () => { await detectLocation(); await db.prayerTimes.clear(); await getMonthTimes(); })}>حدّد موقعي</button>
           <button className="btn-ghost" onClick={() => useLoc(DUBAI)}>استخدم دبي</button>
@@ -201,9 +204,10 @@ export default function Settings() {
       </Section>
 
       <Section id="backup" title="النسخ الاحتياطي">
-        <p className="mb-2 text-sm text-slate-500">كل بياناتك محفوظة على هذا الجهاز فقط. صدّر نسخة احتياطية بانتظام واحفظها في مكان آمن.</p>
+        <p className="mb-2 text-sm text-slate-500">كل بياناتك محفوظة على هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام حتى لا تفقدها إن غيّرت هاتفك.</p>
+        <BackupCard flash={flash} />
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn-primary" onClick={() => run('تم تصدير النسخة الاحتياطية', async () => download(`deen-backup-${ymd()}.json`, JSON.stringify(await exportAll()), 'application/json'))}>تصدير كل البيانات</button>
+          <button className="btn-ghost" onClick={() => run('تم تصدير النسخة الاحتياطية', async () => { download(`deen-backup-${ymd()}.json`, JSON.stringify(await exportAll()), 'application/json'); await setSetting('lastBackupAt', Date.now()); })}>تنزيل ملف النسخة</button>
           <button className="btn-ghost" onClick={() => backupRef.current?.click()}>استعادة من ملف</button>
         </div>
         <input ref={backupRef} type="file" accept="application/json,.json" hidden onChange={(e) => {
