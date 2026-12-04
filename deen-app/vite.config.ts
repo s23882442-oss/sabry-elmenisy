@@ -22,6 +22,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,woff2,woff,png,svg,json,mp3,ogg,txt,xml}'],
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         navigateFallback: 'index.html',
+        importScripts: ['push-sw.js'], // إشعارات الأذان والتذكير والتطبيق مغلق
       },
       manifest: {
         name: 'ديني اليومي',

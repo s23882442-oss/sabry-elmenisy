@@ -11,6 +11,7 @@ export default function RingingOverlay() {
       <p className="font-mono text-2xl" dir="ltr">{r.body}</p>
       <div className="grid w-full max-w-xs gap-3">
         <button className="btn min-h-14 bg-white text-lg text-teal-900" onClick={stopRinging}>إيقاف</button>
+        {r.replay && <button className="btn min-h-11 bg-white/15" onClick={r.replay}>🔊 لم أسمع الصوت؟ شغّله</button>}
         {r.kind === 'alarm' && <button className="btn min-h-14 bg-white/20 text-lg" onClick={snooze}>غفوة {r.alarm?.snoozeMinutes} دقائق</button>}
       </div>
     </div>
