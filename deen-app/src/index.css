@@ -24,3 +24,7 @@ body {
 }
 
 .textLayer span.hl, .textLayer span.hl * { background: rgba(250, 204, 21, 0.45); border-radius: 2px; }
+.textLayer .sr-hit { background: rgba(255, 140, 0, 0.38); border-radius: 2px; }
+.textLayer ::selection { background: rgba(13, 148, 136, 0.32); }
+.pdf-scroller { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.pdf-scroller canvas { image-rendering: auto; }

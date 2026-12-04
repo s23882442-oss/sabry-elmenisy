@@ -35,7 +35,7 @@ describe('أرشيف الإنترنت', () => {
     const f = vi.fn(async (_u: string) => new Response(JSON.stringify({ response: { numFound: 30, docs: [{ identifier: 'abc', title: 'كتاب', creator: ['أ', 'ب'], downloads: 5 }] } })));
     vi.stubGlobal('fetch', f);
     const r = await searchArchive('رياض الصالحين', 1, true);
-    const u = new URL(f.mock.calls[0][0]);
+    const u = new URL(f.mock.calls.at(-1)![0]);
     expect(u.searchParams.get('q')).toContain('mediatype:texts');
     expect(u.searchParams.get('q')).toContain('language:ara');
     expect(r.items[0]).toMatchObject({ id: 'abc', title: 'كتاب', creator: 'أ، ب' });

@@ -6,10 +6,10 @@ import { DEFAULT_PROXY, getProxy, normalizeProxy, setProxy, testProxy } from '..
 import workerCode from '../../cloudflare/ketab-proxy.min.js?raw';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
-type Status = { ok: boolean; message: string } | null;
+type Status = { ok: boolean; message: string; ia?: boolean } | null;
 
 /** حالة وسيط Cloudflare وخطوات تشغيله؛ رابط الوسيط مضبوط مسبقًا ويمكن تغييره */
-export default function KetabProxySetup({ onReady }: { onReady?: () => void }) {
+export default function KetabProxySetup({ onReady, needIa }: { onReady?: () => void; needIa?: boolean }) {
   const proxy = useLiveQuery(() => getProxy(), [], '');
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
@@ -17,12 +17,13 @@ export default function KetabProxySetup({ onReady }: { onReady?: () => void }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState('');
 
+  const outdated = !!(needIa && status?.ok && !status.ia);
   async function check(base = proxy, notify = false) {
     if (!base) return;
     setBusy(true);
     const t = await testProxy(base);
     setStatus(t); setBusy(false);
-    if (t.ok && notify) onReady?.();
+    if (t.ok && (!needIa || t.ia) && notify) onReady?.();
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (proxy) check(proxy); }, [proxy]);
@@ -41,12 +42,14 @@ export default function KetabProxySetup({ onReady }: { onReady?: () => void }) {
     <div className="grid gap-3 text-sm leading-7">
       <p>الوسيط: <span dir="ltr" className="break-all font-mono text-xs">{proxy}</span></p>
       <p className={busy ? 'text-slate-500' : status?.ok ? 'font-bold text-emerald-600' : 'font-bold text-amber-700 dark:text-amber-300'} role="status">
-        {busy ? 'جارٍ فحص الوسيط...' : status?.ok ? 'الوسيط يعمل ✓' : 'الوسيط لم يُجهَّز بعد'}
+        {busy ? 'جارٍ فحص الوسيط...' : outdated ? 'الوسيط يعمل لكنه إصدار قديم لا يدعم تنزيل كتب أرشيف الإنترنت' : status?.ok ? 'الوسيط يعمل ✓' : 'الوسيط لم يُجهَّز بعد'}
       </p>
 
-      {!busy && status && !status.ok && (
+      {!busy && status && (!status.ok || outdated) && (
         <>
-          <p>موقع جامع الكتب لا يسمح للتطبيقات بقراءة نتائجه مباشرة، لذا يمرّ البحث عبر وسيطك على Cloudflare. بقيت خطوة واحدة: لصق كود الوسيط.</p>
+          <p>{outdated
+            ? 'المتصفح يمنع التطبيق من تنزيل الكتب من أرشيف الإنترنت مباشرة، فيمرّ التنزيل عبر وسيطك على Cloudflare. حدّث كوده مرة واحدة (يُفضّل من الكمبيوتر):'
+            : 'موقع جامع الكتب لا يسمح للتطبيقات بقراءة نتائجه مباشرة، لذا يمرّ البحث عبر وسيطك على Cloudflare. بقيت خطوة واحدة: لصق كود الوسيط.'}</p>
           <ol className="list-decimal space-y-1 pr-5">
             <li>اضغط: <button className="btn-primary !min-h-10 mt-1 w-full" onClick={async () => setNote((await copyText(workerCode)) ? 'نُسخ كود الوسيط ✓ الصقه في Cloudflare' : 'تعذّر النسخ')}>نسخ كود الوسيط</button></li>
             <li>افتح <a className="underline" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" {...ext}>Cloudflare ← Workers &amp; Pages</a> واختر <b dir="ltr">ketab-proxy</b>.</li>
@@ -59,7 +62,7 @@ export default function KetabProxySetup({ onReady }: { onReady?: () => void }) {
       {note && <p className="text-emerald-700 dark:text-emerald-400" role="status">{note}</p>}
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary !min-h-10 flex-1" disabled={busy} onClick={() => check(proxy, true)}>{status?.ok ? 'إعادة الفحص' : 'جرّب الآن'}</button>
+        <button className="btn-primary !min-h-10 flex-1" disabled={busy} onClick={() => check(proxy, true)}>{status?.ok && !outdated ? 'إعادة الفحص' : 'جرّب الآن'}</button>
         <button className="btn-ghost !min-h-10 flex-1" onClick={() => { setEditing((v) => !v); setVal(proxy); setNote(''); }}>تغيير الرابط</button>
         {proxy !== DEFAULT_PROXY && <button className="btn-ghost !min-h-10 flex-1" onClick={() => setProxy('')}>الرابط الافتراضي</button>}
       </div>
@@ -69,7 +72,7 @@ export default function KetabProxySetup({ onReady }: { onReady?: () => void }) {
           <button className="btn-primary" disabled={busy || !val.trim()} onClick={saveCustom}>حفظ</button>
         </div>
       )}
-      <p className="text-xs text-slate-500">الوسيط يمرّر البحث والفهارس فقط، ويقبل الطلبات من موقع تطبيقك وحده، ولا يحفظ أي بيانات عنك.</p>
+      <p className="text-xs text-slate-500">الوسيط يمرّر البحث والفهارس وتنزيل ملفات PDF من أرشيف الإنترنت فقط، ويقبل الطلبات من موقع تطبيقك وحده، ولا يحفظ أي بيانات عنك.</p>
     </div>
   );
 }

@@ -49,12 +49,12 @@ export async function setProxy(raw: string) {
   return v;
 }
 /** يتأكد أن الوسيط يعمل ويرد على طلبات هذا التطبيق */
-export async function testProxy(base: string): Promise<{ ok: boolean; message: string }> {
+export async function testProxy(base: string): Promise<{ ok: boolean; message: string; ia?: boolean }> {
   try {
     const r = await fetch(`${base}/health`);
     if (r.status === 403) return { ok: false, message: 'الوسيط رفض الطلب: تأكد أن عنوان موقع التطبيق مكتوب في ALLOWED_ORIGINS' };
     const j = await r.json();
-    return j?.ok ? { ok: true, message: 'الوسيط يعمل ✓' } : { ok: false, message: 'الرابط لا يبدو وسيط ديني اليومي' };
+    return j?.ok ? { ok: true, message: 'الوسيط يعمل ✓', ia: !!j.ia } : { ok: false, message: 'الرابط لا يبدو وسيط ديني اليومي' };
   } catch { return { ok: false, message: 'تعذّر الوصول للوسيط. تأكد من الرابط ومن نشر الكود (Deploy)' }; }
 }
 
