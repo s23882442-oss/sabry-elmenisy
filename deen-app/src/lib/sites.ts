@@ -33,12 +33,24 @@ const SEED: Omit<RefSite, 'id' | 'sortOrder'>[] = [
 ];
 
 export async function seedSites() {
-  if (await getSetting<boolean>('sitesSeeded', false)) return;
-  await db.transaction('rw', db.sites, db.settings, async () => {
+  if (!(await getSetting<boolean>('sitesSeeded', false))) await db.transaction('rw', db.sites, db.settings, async () => {
     if ((await db.sites.count()) === 0) await db.sites.bulkAdd(SEED.map((s, i) => ({ ...s, sortOrder: i, builtin: true })));
     await setSetting('sitesSeeded', true);
   });
+  // إضافات لاحقة تصل للمستخدمين الحاليين مرة واحدة
+  if (!(await getSetting<boolean>('sitesSeedV2', false))) {
+    await db.transaction('rw', db.sites, db.settings, async () => {
+      const all = await db.sites.toArray();
+      if (!all.some((s) => s.url && /archive\.org/.test(s.url))) {
+        const max = all.reduce((m, s) => Math.max(m, s.sortOrder), -1);
+        await db.sites.add({ ...ARCHIVE_SITE, sortOrder: max + 1, builtin: true });
+      }
+      await setSetting('sitesSeedV2', true);
+    });
+  }
 }
+
+export const ARCHIVE_SITE = { name: 'أرشيف الإنترنت (Internet Archive)', url: 'https://archive.org', category: 'مكتبات وموسوعات', note: 'ملايين الكتب والمخطوطات، ونسخ محفوظة من المواقع (Wayback Machine)' };
 
 export function normalizeUrl(raw: string): string | null {
   let v = raw.trim();

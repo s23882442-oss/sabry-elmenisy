@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
 import { db, type RefSite } from '../db/db';
 import { normalizeArabic } from '../lib/arabic';
 import { arNum } from '../lib/date';
+import { waybackAll, waybackLatest } from '../lib/archive';
 import { SITE_CATEGORIES, domainOf, findSiteLink, normalizeUrl, seedSites, siteSearchLink } from '../lib/sites';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -47,7 +48,7 @@ export default function Sites() {
     <Page title="المواقع المرجعية" back actions={<button className="btn-primary !min-h-10 !px-3 text-sm" onClick={() => { setForm(blank()); setErr(''); }}><Icon name="plus" />موقع</button>}>
       <input type="search" className="input mb-2" placeholder="ابحث في كل المواقع عن موضوع أو مسألة..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في المواقع" />
       <p className="mb-3 text-xs leading-6 text-slate-500">
-        اكتب موضوعًا ثم اضغط «ابحث فيه» على أي موقع لعرض نتائجه من محرك DuckDuckGo. المواقع تُفتح في المتصفح وتحتاج إنترنت، والتطبيق يحفظ الروابط فقط.
+        اكتب موضوعًا ثم اضغط «ابحث فيه» على أي موقع لعرض نتائجه من محرك DuckDuckGo. المواقع تُفتح في المتصفح وتحتاج إنترنت، والتطبيق يحفظ الروابط فقط. إن تعطّل موقع أو حُذفت صفحة، افتح «أرشيف الإنترنت» لترى نسخة محفوظة منه.
         تأكد دائمًا من المصدر ودرجة الحديث من الموقع نفسه.
       </p>
 
@@ -95,6 +96,17 @@ export default function Sites() {
                   <>
                     <a className="btn-ghost !min-h-10 text-sm" href={s.url} {...ext}>فتح الموقع ↗</a>
                     {q.trim() && <a className="btn-primary !min-h-10 text-sm" href={siteSearchLink(s.url, q.trim())} {...ext}>ابحث فيه عن «{q.trim()}» ↗</a>}
+                    {/archive\.org/.test(s.url) ? (
+                      <Link className="btn-primary !min-h-10 text-sm" to={q.trim() ? `/archive?q=${encodeURIComponent(q.trim())}` : '/archive'}>ابحث في كتبه من التطبيق</Link>
+                    ) : (
+                      <details className="w-full text-sm">
+                        <summary className="cursor-pointer py-1 text-slate-500">أرشيف الإنترنت</summary>
+                        <div className="mt-1 flex flex-wrap gap-2">
+                          <a className="btn-ghost !min-h-10 text-sm" href={waybackLatest(s.url)} {...ext}>نسخة أرشيفية ↗</a>
+                          <a className="btn-ghost !min-h-10 text-sm" href={waybackAll(s.url)} {...ext}>كل النسخ المحفوظة ↗</a>
+                        </div>
+                      </details>
+                    )}
                   </>
                 ) : (
                   <>

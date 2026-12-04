@@ -17,6 +17,7 @@ import QuranReader from './pages/QuranReader';
 import MushafPage from './pages/MushafPage';
 import Ketab from './pages/Ketab';
 import Sites from './pages/Sites';
+import Archive from './pages/Archive';
 import { seedSites } from './lib/sites';
 import MemPlans from './pages/MemPlans';
 import Review from './pages/Review';
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/quran/page" element={<MushafPage />} />
           <Route path="/ketab" element={<Ketab />} />
           <Route path="/sites" element={<Sites />} />
+          <Route path="/archive" element={<Archive />} />
           <Route path="/quran/plans" element={<MemPlans />} />
           <Route path="/review" element={<Review />} />
           <Route path="/quran/khatma" element={<Khatma />} />
