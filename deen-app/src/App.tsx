@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { autoLoadBundled } from './lib/quran';
+import { startAutoUpdate } from './lib/update';
 import TabBar from './components/TabBar';
 import RingingOverlay from './components/RingingOverlay';
 import Page, { Empty } from './components/Page';
@@ -31,7 +32,7 @@ import Khatma from './pages/Khatma';
 import Search from './pages/Search';
 import Reports from './pages/Reports';
 import { FIQH, SEERAH, TrackEntry, TrackHome } from './pages/StudyTrack';
-import { startScheduler } from './lib/scheduler';
+import { getRinging, startScheduler } from './lib/scheduler';
 import { unlockAudio } from './lib/audio';
 import { carryOverTasks } from './lib/tasks';
 import { ymd } from './lib/date';
@@ -43,6 +44,7 @@ export default function App() {
   useEffect(() => {
     startScheduler();
     carryOverTasks(ymd());
+    startAutoUpdate(() => location.hash.startsWith('#/night') || !!getRinging());
     autoLoadBundled(); // نص المصحف وبياناته المضمّنان يُستوردان مرة واحدة
     const unlock = () => { unlockAudio(); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
