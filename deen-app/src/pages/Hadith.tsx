@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
@@ -13,7 +14,8 @@ const empty = { text: '', source: '', grading: 'sahih' as H['grading'], gradedBy
 
 export default function Hadith() {
   const all = useLiveQuery(() => db.hadith.orderBy('createdAt').reverse().toArray(), [], [] as H[]);
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [g, setG] = useState<H['grading'] | ''>('');
   const [form, setForm] = useState<typeof empty & { open: boolean; id?: number }>({ ...empty, open: false });
   const s = q.trim();

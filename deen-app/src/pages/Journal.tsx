@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page from '../components/Page';
 import { db } from '../db/db';
@@ -8,8 +9,10 @@ const MOODS = ['😊 سعيد', '😌 مطمئن', '😐 عادي', '😔 حزي
 
 export default function Journal() {
   const today = ymd();
-  const [date, setDate] = useState(today);
-  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [params] = useSearchParams();
+  const initial = params.get('date');
+  const [date, setDate] = useState(initial && initial <= today ? initial : today);
+  const [month, setMonth] = useState(() => { const d = initial ? parseYmd(initial) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [body, setBody] = useState('');
   const [mood, setMood] = useState<string | undefined>();
   const [saved, setSaved] = useState(true);

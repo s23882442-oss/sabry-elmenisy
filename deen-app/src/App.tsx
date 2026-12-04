@@ -24,6 +24,11 @@ import Quotes from './pages/Quotes';
 import Media from './pages/Media';
 import MediaDetail from './pages/MediaDetail';
 import Settings from './pages/Settings';
+import Qibla from './pages/Qibla';
+import Fasting from './pages/Fasting';
+import Khatma from './pages/Khatma';
+import Search from './pages/Search';
+import Reports from './pages/Reports';
 import { FIQH, SEERAH, TrackEntry, TrackHome } from './pages/StudyTrack';
 import { startScheduler } from './lib/scheduler';
 import { unlockAudio } from './lib/audio';
@@ -52,6 +57,11 @@ export default function App() {
           <Route path="/quran/read" element={<QuranReader />} />
           <Route path="/quran/plans" element={<MemPlans />} />
           <Route path="/review" element={<Review />} />
+          <Route path="/quran/khatma" element={<Khatma />} />
+          <Route path="/qibla" element={<Qibla />} />
+          <Route path="/fasting" element={<Fasting />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/library" element={<LibraryHub />} />
           <Route path="/more" element={<MoreHub />} />
           <Route path="/settings" element={<Settings />} />

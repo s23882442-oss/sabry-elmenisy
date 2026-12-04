@@ -25,6 +25,7 @@ export default function QuranHub() {
   const last = useLiveQuery(() => getSetting<{ sura: number; aya: number } | null>('lastRead', null), [], null);
   const logs = useLiveQuery(() => db.readingLogs.toArray(), [], []);
   const due = useLiveQuery(() => db.memItems.where('dueDate').belowOrEqual(today).count(), [today], 0);
+  const khatma = useLiveQuery(() => db.khatmas.filter((k) => !k.finishedAt).last(), [], undefined);
   const todayPages = logs.filter((l) => l.date === today).reduce((a, l) => a + l.pages, 0);
 
   if (count === -1) return null;
@@ -58,6 +59,11 @@ export default function QuranHub() {
           <p className="font-bold">{due ? `${arNum(due)} مستحقة اليوم` : 'لا مراجعات اليوم'}</p>
         </Link>
       </div>
+
+      <Link to="/quran/khatma" className="card mb-4 flex items-center justify-between">
+        <span><b>ختمة القرآن</b><br /><span className="text-sm text-slate-500">{khatma ? `أنجزت ${arNum(Math.round((khatma.position / 6236) * 100))}٪` : 'ابدأ خطة ختمة بعدد أيام تحدده'}</span></span>
+        <span className="text-2xl">📖</span>
+      </Link>
 
       <section className="card mb-4">
         <h2 className="mb-2 font-bold">ورد اليوم</h2>

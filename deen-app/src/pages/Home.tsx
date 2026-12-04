@@ -38,6 +38,7 @@ export default function Home() {
       db.memItems.where('dueDate').belowOrEqual(today).count(),
       db.hadith.filter((h) => h.memorize && !!h.srs && h.srs.dueDate <= today).count(),
     ]);
+    const fast = await db.fasts.get(today);
     return {
       logs,
       prayed: logs.filter((l) => PRAYERS5.includes(l.prayer as never) && (l.status === 'ontime' || l.status === 'late')).length,
@@ -47,13 +48,17 @@ export default function Home() {
       tasksTotal: tasks.length,
       journal: !!journal?.body.trim(),
       due: dueMem + dueHadith,
+      fasting: !!fast,
     };
   }, [today]);
 
   const statusOf = (p: PrayerName) => summary?.logs.find((l) => l.prayer === p)?.status;
 
   return (
-    <Page title="ديني اليومي" actions={<Link to="/settings" className="btn-ghost !min-h-10 !px-3 text-sm">الإعدادات</Link>}>
+    <Page title="ديني اليومي" actions={<>
+      <Link to="/search" className="btn-ghost !min-h-10 !px-2" aria-label="البحث"><Icon name="search" /></Link>
+      <Link to="/settings" className="btn-ghost !min-h-10 !px-3 text-sm">الإعدادات</Link>
+    </>}>
       <section className="mb-4 rounded-2xl bg-gradient-to-br from-teal-700 to-teal-900 p-5 text-white shadow">
         <p className="text-2xl font-bold">{greeting(now.getHours())}</p>
         <p className="mt-1 opacity-90">{arDate(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
@@ -108,6 +113,7 @@ export default function Home() {
             <Stat to="/tasks" label="المهام" value={`${arNum(summary.tasksDone)} / ${arNum(summary.tasksTotal)}`} />
             <Stat to="/journal" label="اليوميات" value={summary.journal ? 'كُتبت ✓' : 'لم تُكتب'} />
             <Stat to="/review" label="مراجعات مستحقة" value={arNum(summary.due)} />
+            <Stat to="/fasting" label="صيام اليوم" value={summary.fasting ? 'صائم ✓' : '—'} />
           </ul>
         </section>
       )}
@@ -117,6 +123,8 @@ export default function Home() {
         <Link to="/quran/read" className="btn-primary"><Icon name="quran" />ورد اليوم</Link>
         <Link to="/tasks?new=1" className="btn-ghost"><Icon name="plus" />مهمة جديدة</Link>
         <Link to="/notes/new" className="btn-ghost"><Icon name="plus" />ملاحظة جديدة</Link>
+        <Link to="/qibla" className="btn-ghost">🧭 القبلة</Link>
+        <Link to="/reports" className="btn-ghost">📊 التقارير</Link>
       </section>
     </Page>
   );

@@ -6,6 +6,11 @@ export default function MoreHub() {
     <Page title="المزيد">
       <MenuList
         items={[
+          { to: '/search', title: 'البحث الشامل', hint: 'ابحث في القرآن وكل ما كتبته وحفظته' },
+          { to: '/reports', title: 'التقارير', hint: 'إحصائيات أسبوعية وشهرية لعباداتك ومهامك' },
+          { to: '/qibla', title: 'اتجاه القبلة', hint: 'بوصلة تعمل بدون إنترنت' },
+          { to: '/fasting', title: 'متابعة الصيام', hint: 'رمضان والقضاء والتطوّع' },
+          { to: '/quran/khatma', title: 'ختمة القرآن', hint: 'خطة ختمة بعدد أيام تحدده' },
           { to: '/tasks', title: 'مهام اليوم', hint: 'قائمة مهامك اليومية' },
           { to: '/dhikr', title: 'الأذكار والتسبيح', hint: 'مجموعات أذكارك وعدّاد التسبيح' },
           { to: '/hadith', title: 'الأحاديث', hint: 'مكتبتك الشخصية للأحاديث بمصادرها' },
