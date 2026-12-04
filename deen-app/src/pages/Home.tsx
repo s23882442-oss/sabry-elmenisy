@@ -10,6 +10,8 @@ import { arDate, arNum, ymd } from '../lib/date';
 import { PRAYERS5, PRAYER_AR, atTime, nextPrayer } from '../lib/prayerTimes';
 import { setPrayer } from '../lib/prayerLog';
 import DailyHadithCard from '../components/DailyHadithCard';
+import DailyAyahCard from '../components/DailyAyahCard';
+import { BackupNudge } from '../components/BackupCard';
 
 function greeting(h: number) {
   if (h < 5) return 'ليلة طيبة';
@@ -82,6 +84,8 @@ export default function Home() {
         )}
       </section>
 
+      <BackupNudge />
+      <DailyAyahCard now={now} />
       <DailyHadithCard now={now} />
 
       {pushOn === false && (

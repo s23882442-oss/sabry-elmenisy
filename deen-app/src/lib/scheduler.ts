@@ -3,7 +3,7 @@ import { playSound, type Playing } from './audio';
 import { dueKey, nextOccurrence } from './alarmRules';
 import { ymd } from './date';
 import { getDayTimes, PRAYER_AR, PRAYERS5, atTime, type Prayer5 } from './prayerTimes';
-import { DHIKR_TITLE, dhikrPhrases, dhikrSlots, getDhikrReminder, phraseFor } from './reminders';
+import { DHIKR_TITLE, dhikrPhrases, dhikrSlots, getDhikrReminder, getSunnah, phraseFor, sunnahItems } from './reminders';
 import { syncPush } from './push';
 
 export interface Reminders {
@@ -140,6 +140,11 @@ async function tick() {
       notify(DHIKR_TITLE, phrase, `dhikr-${atTime(today, slots[i]).getTime()}`, { gentle: true, silent: dr.silent });
       toast(phrase, DHIKR_TITLE);
     }
+  }
+  // تذكيرات السنن والمناسبات
+  for (const it of sunnahItems(today, await getSunnah())) {
+    const d = now.getTime() - it.at;
+    if (d >= 0 && d < 120000 && !firedOnce(`sunnah ${it.tag}`)) { notify(it.title, it.body, it.tag, { gentle: true }); toast(it.body, it.title); }
   }
   if (rem.review.enabled && inWindow(rem.review.time) && !firedOnce(`review ${today}`)) {
     const n = await db.memItems.where('dueDate').belowOrEqual(today).count();

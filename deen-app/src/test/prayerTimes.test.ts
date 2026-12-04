@@ -45,3 +45,24 @@ describe('prayer times caching', () => {
     expect(n.at.getDate()).toBe(6);
   });
 });
+
+import { calcCode, suggestCalc } from '../lib/prayerTimes';
+describe('calculation methods', () => {
+  it('Egypt method gives earlier fajr than Dubai-ish and differs; hanafi asr later', () => {
+    const cairo = { lat: 30.0444, lng: 31.2357, label: 'القاهرة' };
+    const d = computeMonthLocal(2026, 5, cairo, { method: 'egypt', school: 'shafi' })[20];
+    const u = computeMonthLocal(2026, 5, cairo, { method: 'ummalqura', school: 'shafi' })[20];
+    const h = computeMonthLocal(2026, 5, cairo, { method: 'egypt', school: 'hanafi' })[20];
+    expect(d.fajr).not.toBe(u.fajr);
+    expect(h.asr > d.asr).toBe(true);
+    expect(d.dhuhr).toBe(h.dhuhr);
+  });
+  it('codes and suggestions', () => {
+    expect(calcCode({ method: 'dubai', school: 'shafi' })).toBe(160);
+    expect(calcCode({ method: 'egypt', school: 'hanafi' })).toBe(51);
+    expect(suggestCalc(30.04, 31.23)).toBe('egypt');
+    expect(suggestCalc(25.2, 55.27)).toBe('dubai');
+    expect(suggestCalc(21.42, 39.82)).toBe('ummalqura');
+    expect(suggestCalc(51.5, -0.1)).toBeNull();
+  });
+});

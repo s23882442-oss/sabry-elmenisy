@@ -7,6 +7,10 @@ import { arNum, ymd } from '../lib/date';
 import { pageOf, type QuranMeta } from '../lib/quran';
 import { shareText } from '../lib/share';
 import { advanceKhatma } from './Khatma';
+import AyahPanel from '../components/AyahPanel';
+import SuraAudio from '../components/SuraAudio';
+import { playFrom } from '../lib/recitation';
+import { useRecitation } from '../hooks/useRecitation';
 
 export const MUSHAF_PAGES = 604;
 
@@ -55,6 +59,14 @@ export default function MushafPage() {
   }, [meta, p], []);
 
   useEffect(() => { try { localStorage.setItem('mushafFont', String(font)); } catch { /* */ } }, [font]);
+  const rec = useRecitation();
+  // متابعة التلاوة: الانتقال لصفحة الآية التي تُتلى
+  useEffect(() => {
+    if (!rec.active || !rec.pos || !meta?.pages.length) return;
+    const pp = pageOf(meta, rec.pos.s, rec.pos.a);
+    if (pp && pp !== p) nav(`/quran/page?p=${pp}`, { replace: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rec.pos?.s, rec.pos?.a]);
   useEffect(() => {
     setSel(null);
     if (!ayahs.length) return;
@@ -138,6 +150,7 @@ export default function MushafPage() {
             </select>
           </div>
           {first && <Link className="btn-ghost" to={`/quran/read?s=${first.sura}&a=${first.aya}`}>عرض السورة متصلة</Link>}
+          {first && <SuraAudio sura={first.sura} ayas={meta.suras[first.sura - 1]?.ayas ?? 0} from={first.aya} />}
         </section>
       )}
 
@@ -170,7 +183,7 @@ export default function MushafPage() {
                   <span role="button" tabIndex={0} data-aya={`${a.sura}:${a.aya}`}
                     onClick={() => setSel(sel?.idx === a.idx ? null : a)}
                     onKeyDown={(e) => { if (e.key === 'Enter') setSel(sel?.idx === a.idx ? null : a); }}
-                    className={`cursor-pointer rounded ${sel?.idx === a.idx ? 'bg-amber-200/70 dark:bg-teal-800/60' : ''}`}>
+                    className={`cursor-pointer rounded ${sel?.idx === a.idx ? 'bg-amber-200/70 dark:bg-teal-800/60' : rec.active && !rec.basmala && rec.pos?.s === a.sura && rec.pos.a === a.aya ? 'bg-teal-200/70 dark:bg-teal-700/60' : ''}`}>
                     {text}{' '}
                     <span className="inline-flex h-[1.35em] min-w-[1.35em] items-center justify-center rounded-full border border-amber-700/60 px-0.5 align-middle font-ui text-[0.5em] text-amber-800 dark:border-teal-500 dark:text-teal-300">{arNum(a.aya)}</span>
                   </span>{' '}
@@ -183,22 +196,28 @@ export default function MushafPage() {
       </article>
 
       {sel && (
-        <div className="card mt-3 flex flex-wrap items-center gap-2 ring-2 ring-amber-500">
-          <span className="flex-1 text-sm font-bold">سورة {suraName(sel.sura)} · آية {arNum(sel.aya)}</span>
-          <button className="btn-ghost !min-h-10 text-sm" onClick={async () => {
-            const r = await shareText(`${sel.text}\n[سورة ${suraName(sel.sura)}: ${sel.aya}]`);
-            flash(r === 'shared' ? 'تمت المشاركة' : r === 'copied' ? 'نُسخت الآية' : 'تعذّر النسخ');
-          }}>نسخ / مشاركة</button>
-          <button className="btn-ghost !min-h-10 text-sm" onClick={async () => { await setSetting('mushafBookmark', p); flash(`عُلّمت صفحة ${arNum(p)}`); setSel(null); }}>علامة هنا</button>
+        <div className="mt-3">
+          <p className="mb-1 text-sm font-bold">سورة {suraName(sel.sura)} · آية {arNum(sel.aya)}</p>
+          <AyahPanel sura={sel.sura} aya={sel.aya} onPlay={() => { playFrom(sel.sura, sel.aya); setSel(null); }} onClose={() => setSel(null)}
+            extra={<>
+              <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={async () => {
+                const r = await shareText(`${sel.text}\n[سورة ${suraName(sel.sura)}: ${sel.aya}]`);
+                flash(r === 'shared' ? 'تمت المشاركة' : r === 'copied' ? 'نُسخت الآية' : 'تعذّر النسخ');
+              }}>نسخ / مشاركة</button>
+              <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={async () => { await setSetting('mushafBookmark', p); flash(`عُلّمت صفحة ${arNum(p)}`); setSel(null); }}>علامة هنا</button>
+            </>} />
         </div>
       )}
 
+      {!rec.active && first && !sel && (
+        <button className="btn-ghost mt-3 w-full" onClick={() => playFrom(first.sura, first.aya)}>▶ استمع لهذه الصفحة</button>
+      )}
       <nav className="mt-3 flex items-center justify-between gap-2" aria-label="التنقل بين الصفحات">
         <button className="btn-ghost flex-1" disabled={p <= 1} onClick={() => go(p - 1)}>→ السابقة</button>
         <span className="min-w-20 text-center text-sm text-slate-500">{arNum(p)} / {arNum(MUSHAF_PAGES)}</span>
         <button className="btn-ghost flex-1" disabled={p >= MUSHAF_PAGES} onClick={() => go(p + 1)}>التالية ←</button>
       </nav>
-      <p className="mt-2 text-center text-xs text-slate-400">اسحب لليمين للصفحة التالية ولليسار للسابقة · اضغط على آية لنسخها أو وضع علامة</p>
+      <p className="mt-2 text-center text-xs text-slate-400">اسحب لليمين للصفحة التالية ولليسار للسابقة · اضغط على آية للاستماع منها أو قراءة تفسيرها أو نسخها</p>
     </Page>
   );
 }

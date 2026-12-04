@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import CalcPicker from '../components/CalcPicker';
 import Page from '../components/Page';
 import Icon from '../components/Icon';
 import { db, getSetting, setSetting, type AdhanSettings } from '../db/db';
 import { bundledVoices, playSound, soundOptions, unlockAudio, type Playing } from '../lib/audio';
-import { arNum } from '../lib/date';
+import { arNum, ymd } from '../lib/date';
 import { DUBAI, PRAYERS5, PRAYER_AR, detectLocation, getLocation, getMonthTimes, nextPrayer } from '../lib/prayerTimes';
 import { DEFAULT_ADHAN, DEFAULT_REMINDERS, ringAdhan, type Reminders } from '../lib/scheduler';
-import { DEFAULT_DHIKR_REMINDER, DEFAULT_PHRASES, dhikrSlots, getDhikrReminder, getReminders, type DhikrReminder } from '../lib/reminders';
+import { DEFAULT_DHIKR_REMINDER, DEFAULT_PHRASES, DEFAULT_SUNNAH, dhikrSlots, getDhikrReminder, getReminders, getSunnah, hijriOf, type SunnahReminders, type DhikrReminder } from '../lib/reminders';
 import {
   PushError, disablePush, enablePush, isIOS, isStandalone, pushSupported, requestSync, serverInfo, serverStatus, syncPush, testPushLater, testPushNow,
   type PushServerStatus, type ServerInfo,
@@ -34,6 +35,7 @@ export default function Adhan() {
       <AdhanCard />
       <DhikrCard />
       <OtherReminders />
+      <SunnahCard />
       {toast && <p className="fixed inset-x-6 bottom-24 z-50 mx-auto max-w-sm rounded-xl bg-slate-900 p-3 text-center text-sm text-white shadow-xl" role="status">{toast}</p>}
     </Page>
   );
@@ -114,6 +116,7 @@ function Setup({ flash }: { flash: (t: string) => void }) {
           <button className="btn-ghost !min-h-9 text-sm" disabled={!!busy} onClick={() => act('loc', async () => { await detectLocation(); await db.prayerTimes.clear(); await getMonthTimes(); requestSync(); }, 'تم تحديد موقعك وتحديث المواقيت ✓')}>
             {busy === 'loc' ? 'جارٍ...' : '📍 حدّد موقعي بدقة'}
           </button>
+          <details className="mt-2"><summary className="cursor-pointer text-sm text-teal-700 dark:text-teal-400">طريقة حساب المواقيت (مصر، السعودية، الإمارات...)</summary><div className="mt-2"><CalcPicker /></div></details>
         </Step>
         <Step n={2} ok={perm === 'granted'} warn={perm === 'denied'} title="السماح بالإشعارات">
           {perm === 'granted' ? 'مسموحة ✓' : perm === 'denied' ? 'مرفوضة: افتح إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، واسمح لهذا الموقع.' : perm === 'unsupported'
@@ -343,5 +346,38 @@ function AddVoice({ onAdded }: { onAdded: (key: string, fajr: boolean) => void }
       )}
       {msg && <p className="mt-2 text-sm text-teal-700 dark:text-teal-400" role="status">{msg}</p>}
     </div>
+  );
+}
+
+/** تذكيرات السنن الأسبوعية والمناسبات الهجرية */
+function SunnahCard() {
+  const s = useLiveQuery(() => getSunnah(), [], DEFAULT_SUNNAH);
+  const set = async (p: Partial<SunnahReminders>) => { await setSetting('sunnahReminders', { ...(await getSunnah()), ...p }); requestSync(); };
+  const h = hijriOf(ymd(new Date()), s.hijriOffset);
+  const row = (checked: boolean, label: string, hint: string, on: (v: boolean) => void, extra?: ReactNode) => (
+    <div className="flex min-h-12 items-center gap-2 border-b border-slate-100 py-1 last:border-0 dark:border-slate-800">
+      <label className="flex flex-1 items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5 accent-teal-700" checked={checked} onChange={(e) => on(e.target.checked)} /><span>{label}<span className="block text-xs text-slate-500">{hint}</span></span></label>
+      {extra}
+    </div>
+  );
+  return (
+    <section className="card mb-4">
+      <h2 className="mb-1 text-lg font-bold">تذكيرات السنن والمناسبات</h2>
+      <p className="mb-2 text-sm text-slate-500">تصلك حتى والتطبيق مغلق (بعد تفعيل الإشعارات بالأعلى).</p>
+      {row(s.friday.enabled, 'يوم الجمعة', 'سورة الكهف والإكثار من الصلاة على النبي ﷺ', (v) => set({ friday: { ...s.friday, enabled: v } }),
+        <input type="time" className="input !w-32" value={s.friday.time} aria-label="وقت تذكير الجمعة" onChange={(e) => set({ friday: { ...s.friday, time: e.target.value } })} />)}
+      {row(s.monThu, 'صيام الاثنين والخميس', 'تذكير مساء الأحد والأربعاء', (v) => set({ monThu: v }))}
+      {row(s.whiteDays, 'الأيام البيض', 'تذكير مساء يوم ١٢ من كل شهر هجري', (v) => set({ whiteDays: v }))}
+      {row(s.occasions, 'المناسبات الهجرية', 'رمضان والعيدان والعشر من ذي الحجة وعرفة وعاشوراء ورأس السنة', (v) => set({ occasions: v }))}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <label className="text-sm">وقت تذكيرات «غدًا»<input type="time" className="input mt-1" value={s.eveTime} onChange={(e) => set({ eveTime: e.target.value })} /></label>
+        <label className="text-sm">تعديل التاريخ الهجري
+          <select className="input mt-1" value={s.hijriOffset} onChange={(e) => set({ hijriOffset: Number(e.target.value) })}>
+            {[-2, -1, 0, 1, 2].map((n) => <option key={n} value={n}>{n === 0 ? 'بدون تعديل' : `${n > 0 ? '+' : '−'}${arNum(Math.abs(n))} يوم`}</option>)}
+          </select>
+        </label>
+      </div>
+      {h && <p className="mt-2 text-xs text-slate-500">اليوم حسب الإعداد: {arNum(h.d)} {h.monthAr} {arNum(h.y)} هـ (تقويم أم القرى). عدّله إن اختلف عن إعلان بلدك.</p>}
+    </section>
   );
 }

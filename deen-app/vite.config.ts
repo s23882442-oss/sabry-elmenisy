@@ -20,6 +20,8 @@ export default defineConfig({
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,woff2,woff,png,svg,json,mp3,ogg,txt,xml}'],
+        // التفسير يُنزَّل عند أول استخدام فقط (لا يُحمَّل مع التطبيق)
+        globIgnores: ['**/data/tafsir/**'],
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         navigateFallback: 'index.html',
         importScripts: ['push-sw.js'], // إشعارات الأذان والتذكير والتطبيق مغلق

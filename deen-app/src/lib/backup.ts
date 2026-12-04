@@ -30,9 +30,12 @@ export async function decodeRow(row: unknown): Promise<unknown> {
   return row;
 }
 
+/** جداول يعيد التطبيق تنزيلها أو حسابها (لا داعي لتكبير ملف النسخة بها) */
+export const SKIP_TABLES = ['quran', 'prayerTimes', 'hadithLib'];
+
 export async function exportAll(): Promise<BackupFile> {
   const tables: Record<string, unknown[]> = {};
-  for (const t of db.tables) tables[t.name] = (await Promise.all((await t.toArray()).map(encodeRow))) as unknown[];
+  for (const t of db.tables) if (!SKIP_TABLES.includes(t.name)) tables[t.name] = (await Promise.all((await t.toArray()).map(encodeRow))) as unknown[];
   return { app: BACKUP_APP, version: db.verno, exportedAt: new Date().toISOString(), tables };
 }
 
@@ -45,8 +48,16 @@ export async function importAll(data: BackupFile) {
   }
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) {
+      if (SKIP_TABLES.includes(t.name) && !decoded[t.name]) continue; // تبقى كما هي على هذا الجهاز
       await t.clear();
       if (decoded[t.name]?.length) await t.bulkPut(decoded[t.name]);
+    }
+    // كتب الحديث المسجّلة في الإعدادات ولكنها غير موجودة على هذا الجهاز
+    const hb = await db.settings.get('hadithBooks');
+    if (hb && hb.value && typeof hb.value === 'object') {
+      const v = { ...(hb.value as Record<string, unknown>) };
+      for (const b of Object.keys(v)) if (!(await db.hadithLib.where('book').equals(b).count())) delete v[b];
+      await db.settings.put({ key: 'hadithBooks', value: v });
     }
   });
 }

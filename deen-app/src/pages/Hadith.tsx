@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
@@ -33,7 +33,7 @@ export default function Hadith() {
   }
 
   return (
-    <Page title="الأحاديث" back actions={<button className="btn-primary !min-h-10" aria-label="حديث جديد" onClick={() => setForm({ ...empty, open: true })}><Icon name="plus" /></button>}>
+    <Page title="الأحاديث" back actions={<><Link to="/hadith/lib" className="btn-ghost !min-h-10 !px-3 text-sm">مكتبة الحديث</Link><button className="btn-primary !min-h-10" aria-label="حديث جديد" onClick={() => setForm({ ...empty, open: true })}><Icon name="plus" /></button></>}>
       {form.open && (
         <form className="card mb-4 grid gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <div><label className="label" htmlFor="ht">نص الحديث (الصقه من مصدره)</label><textarea id="ht" className="input min-h-32" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></div>

@@ -23,10 +23,12 @@ import MemPlans from './pages/MemPlans';
 import Review from './pages/Review';
 import DhikrPage from './pages/Dhikr';
 import Hadith from './pages/Hadith';
+import HadithLibrary, { HadithBook } from './pages/HadithLibrary';
 import Journal from './pages/Journal';
 import Alarms from './pages/Alarms';
 import Adhan from './pages/Adhan';
 import GlobalToast from './components/GlobalToast';
+import RecitationBar from './components/RecitationBar';
 import NightMode from './pages/NightMode';
 import Books from './pages/Books';
 import Quotes from './pages/Quotes';
@@ -45,8 +47,11 @@ import { unlockAudio } from './lib/audio';
 import { carryOverTasks } from './lib/tasks';
 import { ymd } from './lib/date';
 import { takeShare } from './lib/shareTarget';
+import { runAutoBackup } from './lib/autoBackup';
+import { getSetting, setSetting } from './db/db';
 
 const BookReader = lazy(() => import('./pages/BookReader'));
+const Mosques = lazy(() => import('./pages/Mosques'));
 
 export default function App() {
   const { pathname, search } = useLocation();
@@ -61,6 +66,8 @@ export default function App() {
   }, [search, pathname, navigate]);
   useEffect(() => {
     takeShare().then((to) => { if (to) navigate(to); }).catch(() => undefined);
+    getSetting<number>('installedAt', 0).then((t) => { if (!t) setSetting('installedAt', Date.now()); });
+    setTimeout(() => { runAutoBackup().catch(() => undefined); }, 8000);
     startScheduler();
     carryOverTasks(ymd());
     startAutoUpdate(() => location.hash.startsWith('#/night') || !!getRinging());
@@ -90,6 +97,7 @@ export default function App() {
           <Route path="/review" element={<Review />} />
           <Route path="/quran/khatma" element={<Khatma />} />
           <Route path="/qibla" element={<Qibla />} />
+          <Route path="/mosques" element={<Mosques />} />
           <Route path="/fasting" element={<Fasting />} />
           <Route path="/search" element={<Search />} />
           <Route path="/reports" element={<Reports />} />
@@ -101,6 +109,8 @@ export default function App() {
           <Route path="/notes/:id" element={<NoteEdit />} />
           <Route path="/dhikr" element={<DhikrPage />} />
           <Route path="/hadith" element={<Hadith />} />
+          <Route path="/hadith/lib" element={<HadithLibrary />} />
+          <Route path="/hadith/lib/:book" element={<HadithBook />} />
           <Route path="/journal" element={<Journal />} />
           <Route path="/alarms" element={<Alarms />} />
           <Route path="/night" element={<NightMode />} />
@@ -119,6 +129,7 @@ export default function App() {
       {pathname !== '/night' && <TabBar />}
       <RingingOverlay />
       <GlobalToast />
+      <RecitationBar />
     </>
   );
 }

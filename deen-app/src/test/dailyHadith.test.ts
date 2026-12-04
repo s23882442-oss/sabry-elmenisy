@@ -21,3 +21,18 @@ describe('daily hadith', () => {
     expect(sourceLabel(list[1])).toBe('الأحاديث القدسية الأربعون، الحديث رقم 1');
   });
 });
+
+import { gradeAr, graderAr } from '../lib/hadithLib';
+describe('hadith grades', () => {
+  it('translates grade terms', () => {
+    expect(gradeAr('Sahih')).toBe('صحيح');
+    expect(gradeAr('Hasan Sahih')).toBe('حسن صحيح');
+    expect(gradeAr('Isnaad Sahih')).toBe('إسناده صحيح');
+    expect(gradeAr('Daif Isnaad')).toBe('إسناده ضعيف');
+    expect(gradeAr('Sahih Lighairihi')).toBe('صحيح لغيره');
+    expect(gradeAr('Very Daif')).toBe('ضعيف جدًا');
+    expect(gradeAr('Sahih - Agreed Upon')).toBe('صحيح — متفق عليه');
+    expect(gradeAr('Something Odd')).toBe('Something Odd');
+    expect(graderAr('Al-Albani')).toBe('الألباني');
+  });
+});
