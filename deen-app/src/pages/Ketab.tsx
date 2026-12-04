@@ -135,14 +135,14 @@ export default function Ketab() {
             المحتوى ملك أصحابه؛ التطبيق يحفظ روابط المراجع فقط. تأكد من الطبعة ودرجة الأحاديث من الكتاب نفسه.
           </p>
 
-          {err && err.kind === 'network' && !proxy && (
+          {err && (err.kind === 'network' || err.kind === 'proxy' || err.kind === 'api') && (
             <section className="card mb-4 ring-2 ring-amber-400">
               <h2 className="mb-2 font-bold">لتشغيل البحث داخل التطبيق</h2>
               <KetabProxySetup onReady={() => run(1)} />
               <a className="btn-ghost mt-3 w-full" href={q.trim() ? siteSearchUrl(q.trim()) : KETAB_SITE} {...ext}>أو ابحث على الموقع الآن ↗</a>
             </section>
           )}
-          {err && !(err.kind === 'network' && !proxy) && (
+          {err && !((err.kind === 'network' || err.kind === 'proxy' || err.kind === 'api')) && (
             <div className="card mb-4 text-center">
               <p className="font-bold">{err.kind === 'offline' ? 'لا يوجد اتصال بالإنترنت' : err.kind === 'proxy' ? 'الوسيط لا يرد' : 'تعذّر البحث من داخل التطبيق'}</p>
               <p className="mb-3 text-sm text-slate-500">{err.kind === 'offline' ? 'اتصل بالإنترنت ثم أعد المحاولة. مراجعك المحفوظة متاحة بدون إنترنت.' : err.kind === 'proxy' ? 'تأكد من رابط الوسيط في «إعداد وسيط البحث» أسفل الصفحة، أو ابحث على الموقع مباشرة.' : `${err.message}. يمكنك البحث على الموقع مباشرة.`}</p>
@@ -160,7 +160,7 @@ export default function Ketab() {
               {hasMore && <button className="btn-ghost mt-3 w-full" disabled={busy} onClick={() => run(page + 1)}>{busy ? 'جارٍ التحميل...' : 'المزيد'}</button>}
             </>
           )}
-          {!(err && err.kind === 'network' && !proxy) && (
+          {!(err && (err.kind === 'network' || err.kind === 'proxy' || err.kind === 'api')) && (
             <details className="card mt-6 text-sm">
               <summary className="cursor-pointer font-bold">إعداد وسيط البحث {proxy ? '✓' : ''}</summary>
               <div className="mt-3"><KetabProxySetup onReady={() => q.trim().length >= 2 && run(1)} /></div>
