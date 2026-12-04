@@ -53,6 +53,12 @@ export default function Search() {
           ))}
         </>
       )}
+      {q.trim().length >= 2 && (
+        <Link to={`/ketab?q=${encodeURIComponent(q.trim())}`} className="card mt-2 flex items-center justify-between !p-3">
+          <span><b>ابحث عن «{q.trim()}» في جامع الكتب الإسلامية</b><br /><span className="text-xs text-slate-500">مرجع خارجي (ketabonline.com) · يحتاج إنترنت</span></span>
+          <span aria-hidden>📚</span>
+        </Link>
+      )}
     </Page>
   );
 }
