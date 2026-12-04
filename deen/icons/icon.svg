@@ -1,1 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f766e"/><circle cx="270" cy="230" r="130" fill="#fef3c7"/><circle cx="318" cy="200" r="120" fill="#0f766e"/><path d="M130 420 h252 v-24 h-28 v-70 a70 70 0 0 0 -140 0 v-28 a28 28 0 0 0 -56 0 v98 h-28z" fill="#fef3c7"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b2a3a"/>
+      <stop offset="0.55" stop-color="#0f5e5a"/>
+      <stop offset="1" stop-color="#d9b26a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.5">
+      <stop offset="0" stop-color="#ffe7b0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b1b1f"/>
+      <stop offset="1" stop-color="#0a0a0c"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#050506"/>
+      <stop offset="1" stop-color="#141417"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dc8c"/>
+      <stop offset="0.5" stop-color="#d4a43c"/>
+      <stop offset="1" stop-color="#a87a22"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4efe4"/>
+      <stop offset="1" stop-color="#d8cfbd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="300" r="250" fill="url(#glow)"/>
+  <!-- هلال ونجوم -->
+  <path d="M392 92a40 40 0 1 0 22 70a32 32 0 1 1-22-70z" fill="#f6dc8c"/>
+  <g fill="#fff" opacity="0.8"><circle cx="110" cy="90" r="2.5"/><circle cx="160" cy="60" r="2"/><circle cx="300" cy="70" r="2"/><circle cx="80" cy="150" r="1.8"/><circle cx="440" cy="200" r="1.8"/></g>
+  <!-- المآذن (ظلال) -->
+  <g fill="#0b3a3a" opacity="0.55">
+    <rect x="58" y="210" width="16" height="170"/><path d="M54 210h24l-12-34z"/>
+    <rect x="438" y="210" width="16" height="170"/><path d="M434 210h24l-12-34z"/>
+  </g>
+  <!-- الصحن -->
+  <path d="M0 430 Q256 330 512 430 V512 H0 Z" fill="url(#floor)"/>
+  <ellipse cx="262" cy="408" rx="185" ry="42" fill="none" stroke="#c9bda4" stroke-width="2" opacity="0.6"/>
+  <!-- الكعبة: الوجه الأمامي والجانبي -->
+  <path d="M150 196 L300 210 L300 404 L150 390 Z" fill="url(#front)"/>
+  <path d="M300 210 L378 186 L378 376 L300 404 Z" fill="url(#side)"/>
+  <path d="M150 196 L228 172 L378 186 L300 210 Z" fill="#26262b"/>
+  <!-- الحزام الذهبي -->
+  <path d="M150 226 L300 240 L300 262 L150 248 Z" fill="url(#gold)"/>
+  <path d="M300 240 L378 216 L378 238 L300 262 Z" fill="#b8892c"/>
+  <g stroke="#7a5512" stroke-width="1.4" opacity="0.7" fill="none">
+    <path d="M160 238q8-6 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0"/>
+  </g>
+  <!-- الباب -->
+  <path d="M236 288 L272 291 L272 372 L236 369 Z" fill="url(#gold)"/>
+  <path d="M254 290 L254 371" stroke="#8a6318" stroke-width="2"/>
+  <path d="M240 300 L268 302 M240 318 L268 320 M240 336 L268 338 M240 354 L268 356" stroke="#8a6318" stroke-width="1.2" opacity="0.7"/>
+  <!-- قنديل/زخرفة على الوجه -->
+  <!-- ظل على الصحن -->
+  <path d="M150 390 L300 404 L378 376 L430 392 L320 428 L140 410 Z" fill="#000" opacity="0.12"/>
+</svg>

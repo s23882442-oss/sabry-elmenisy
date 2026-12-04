@@ -9,6 +9,7 @@ import { useNow } from '../hooks/useNow';
 import { arDate, arNum, ymd } from '../lib/date';
 import { PRAYERS5, PRAYER_AR, atTime, nextPrayer } from '../lib/prayerTimes';
 import { setPrayer } from '../lib/prayerLog';
+import DailyHadithCard from '../components/DailyHadithCard';
 
 function greeting(h: number) {
   if (h < 5) return 'ليلة طيبة';
@@ -80,6 +81,8 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      <DailyHadithCard now={now} />
 
       {pushOn === false && (
         <Link to="/adhan" className="card mb-4 flex items-center gap-3 !p-3 ring-2 ring-teal-600">
