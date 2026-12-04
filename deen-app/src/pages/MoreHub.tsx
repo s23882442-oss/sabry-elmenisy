@@ -8,6 +8,7 @@ export default function MoreHub() {
         items={[
           { to: '/search', title: 'البحث الشامل', hint: 'ابحث في القرآن وكل ما كتبته وحفظته' },
           { to: '/sites', title: 'المواقع المرجعية', hint: 'مواقع إسلامية موثوقة والبحث فيها' },
+          { to: '/archive', title: 'أرشيف الإنترنت', hint: 'ابحث في كتب archive.org واستورد PDF' },
           { to: '/ketab', title: 'جامع الكتب الإسلامية', hint: 'مرجع: ابحث في كتب ketabonline.com' },
           { to: '/reports', title: 'التقارير', hint: 'إحصائيات أسبوعية وشهرية لعباداتك ومهامك' },
           { to: '/qibla', title: 'اتجاه القبلة', hint: 'بوصلة تعمل بدون إنترنت' },

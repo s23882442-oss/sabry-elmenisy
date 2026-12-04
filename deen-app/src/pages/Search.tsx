@@ -65,6 +65,12 @@ export default function Search() {
           <span aria-hidden>🌐</span>
         </Link>
       )}
+      {q.trim().length >= 2 && (
+        <Link to={`/archive?q=${encodeURIComponent(q.trim())}`} className="card mt-2 flex items-center justify-between !p-3">
+          <span><b>ابحث عن «{q.trim()}» في أرشيف الإنترنت</b><br /><span className="text-xs text-slate-500">كتب PDF يمكن استيرادها للتطبيق (archive.org) · يحتاج إنترنت</span></span>
+          <span aria-hidden>🏛️</span>
+        </Link>
+      )}
     </Page>
   );
 }

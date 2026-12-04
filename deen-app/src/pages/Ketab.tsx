@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import KetabProxySetup from '../components/KetabProxySetup';
+import { db } from '../db/db';
 import { arNum } from '../lib/date';
 import { copyText } from '../lib/share';
 import {
@@ -36,6 +37,13 @@ function BookCard({ b, flash }: { b: KetabBook; flash: (t: string) => void }) {
     flash(ok ? 'حُفظ في مراجعك ✓' : 'محفوظ من قبل');
   }
 
+  async function addToLibrary() {
+    const exists = await db.books.filter((x) => x.source === 'ketab' && x.ketabId === b.id).first();
+    if (exists) { flash('الكتاب في مكتبتك من قبل'); return; }
+    await db.books.add({ title: b.title, author: author || undefined, totalPages: b.pages ?? 0, lastPage: 1, addedAt: Date.now(), kind: 'online', status: 'unread', source: 'ketab', ketabId: b.id, ketabPart: 1, sourceUrl: bookUrl(b.id) });
+    flash('أُضيف إلى «كتبي» في رف «لم أبدأ بعد» ✓');
+  }
+
   const shown = idx?.filter((e) => !filter || e.title.includes(filter)) ?? [];
   return (
     <li className="card !p-3">
@@ -48,6 +56,7 @@ function BookCard({ b, flash }: { b: KetabBook; flash: (t: string) => void }) {
         <a className="btn-primary !min-h-10 text-sm" href={bookUrl(b.id)} {...ext}>فتح الكتاب ↗</a>
         <button className="btn-ghost !min-h-10 text-sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'إخفاء الفهرس' : 'الفهرس'}</button>
         <button className="btn-ghost !min-h-10 text-sm" onClick={() => save()}>🔖 حفظ كمرجع</button>
+        <button className="btn-ghost !min-h-10 text-sm" onClick={addToLibrary}>📚 أضف لكتبي</button>
       </div>
       {open && (
         <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-700">

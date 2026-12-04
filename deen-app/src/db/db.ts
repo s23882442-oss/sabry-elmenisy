@@ -21,9 +21,18 @@ export interface SrsState { dueDate: string; ease: number; interval: number; rep
 export interface SeerahEntry { id?: number; era: string; title: string; body: string; sourceRef?: string; createdAt: number }
 export interface FiqhNote { id?: number; topic: string; title: string; body: string; madhhab?: string; sourceRef?: string; createdAt: number }
 
-export interface Book { id?: number; title: string; blob: Blob; cover?: string; totalPages: number; lastPage: number; addedAt: number }
+export type BookStatus = 'unread' | 'reading' | 'done';
+export type BookSource = 'file' | 'archive' | 'ketab' | 'link';
+/** كتاب PDF محفوظ داخل التطبيق (blob)، أو كتاب على الإنترنت نتابع قراءته (kind = 'online') */
+export interface Book {
+  id?: number; title: string; blob?: Blob; cover?: string; totalPages: number; lastPage: number; addedAt: number;
+  kind?: 'pdf' | 'online'; author?: string; status?: BookStatus; startedAt?: string; finishedAt?: string; lastOpenedAt?: number;
+  source?: BookSource; sourceUrl?: string; ketabId?: number; ketabPart?: number;
+}
 export interface Bookmark { id?: number; bookId: number; page: number; label?: string }
-export interface Highlight { id?: number; bookId: number; page: number; text: string; createdAt: number }
+export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink';
+/** rects: مستطيلات التظليل نسبةً لأبعاد الصفحة (0..1) حتى تبقى صحيحة مع أي تكبير */
+export interface Highlight { id?: number; bookId: number; page: number; text: string; createdAt: number; color?: HighlightColor; note?: string; rects?: [number, number, number, number][] }
 
 export type QuoteSource = 'book' | 'media' | 'seerah' | 'fiqh' | 'note' | 'other';
 export interface Quote { id?: number; sourceType: QuoteSource; sourceId?: number; sourceLabel: string; locator?: string; text: string; note?: string; tags: string[]; createdAt: number }
