@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { db } from '../db/db';
+import { db, getSetting } from '../db/db';
+import type { QuranMeta } from '../lib/quran';
+import ImageShareButton from './ImageShare';
+import RecordAyah from './RecordAyah';
 import { arNum } from '../lib/date';
 import { TAFSIRS, getTafsirChoice, setTafsirChoice, tafsirFor, type TafsirId } from '../lib/tafsir';
 
@@ -8,7 +11,14 @@ export default function AyahPanel({ sura, aya, onPlay, onClose, extra }: { sura:
   const [tid, setTid] = useState<TafsirId | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [err, setErr] = useState('');
+  const [ayahText, setAyahText] = useState('');
+  const [suraName, setSuraName] = useState('');
   useEffect(() => { getTafsirChoice().then(setTid); }, []);
+  useEffect(() => {
+    db.quran.where('[sura+aya]').equals([sura, aya]).first().then((r) => setAyahText(r?.text ?? ''));
+    getSetting<QuranMeta | null>('quranMeta', null).then((m) => setSuraName(m?.suras[sura - 1]?.name ?? String(sura)));
+  }, [sura, aya]);
+  const ref = `سورة ${suraName}: ${arNum(aya)}`;
   useEffect(() => {
     if (!tid) return;
     let on = true; setText(null); setErr('');
@@ -35,8 +45,10 @@ export default function AyahPanel({ sura, aya, onPlay, onClose, extra }: { sura:
       <span className="block text-xs font-bold text-teal-700 dark:text-teal-400">{info?.name} · الآية {arNum(aya)}</span>
       {err ? <span className="block text-sm text-rose-600">{err}</span>
         : text === null ? <span className="block text-sm text-slate-500">جارٍ تحميل التفسير… (أول مرة فقط، حوالي {arNum(info?.mb ?? 2)} م.ب)</span>
-          : <span className="block whitespace-pre-line">{text}</span>}
+          : <span className="block whitespace-pre-line" dir={info?.ltr ? 'ltr' : undefined} lang={info?.ltr ? 'en' : undefined}>{text}</span>}
       {info && <span className="mt-1 block text-[11px] text-slate-400">{info.by}</span>}
+      {ayahText && <span className="mt-2 flex flex-wrap gap-2"><ImageShareButton content={{ kind: 'ayah', text: ayahText, source: ref }} /></span>}
+      {suraName && <RecordAyah sura={sura} aya={aya} label={`تلاوتي — ${ref}`} />}
     </span>
   );
 }

@@ -7,6 +7,7 @@ import { dayNumber } from '../lib/dailyHadith';
 import type { QuranMeta } from '../lib/quran';
 import { playFrom } from '../lib/recitation';
 import { shareText } from '../lib/share';
+import ImageShareButton from './ImageShare';
 
 let pool: QuranAyah[] | null = null;
 /** آيات متوسطة الطول (ليست قصيرة جدًا ولا طويلة جدًا) من المصحف المضمّن */
@@ -44,6 +45,7 @@ export default function DailyAyahCard({ now }: { now: Date }) {
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={() => playFrom(a.sura, a.aya)}>▶ استمع</button>
         <Link className="btn-ghost !min-h-9 !px-3 text-sm" to={`/quran/read?s=${a.sura}&a=${a.aya}`}>التفسير والسياق</Link>
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={async () => { const r = await shareText(`﴿${a.text}﴾\n[${ref}]`); if (r === 'copied') { setMsg('نُسخت الآية ✓'); setTimeout(() => setMsg(''), 2000); } }}>مشاركة</button>
+        <ImageShareButton content={{ kind: 'ayah', text: a.text, source: ref }} />
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={() => setShift(shift + 1)} aria-label="آية أخرى">التالية ←</button>
       </div>
       {msg && <p className="mt-2 text-sm text-teal-700 dark:text-teal-400" role="status">{msg}</p>}

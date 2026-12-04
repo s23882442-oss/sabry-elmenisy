@@ -3,7 +3,8 @@ import { playSound, type Playing } from './audio';
 import { dueKey, nextOccurrence } from './alarmRules';
 import { ymd } from './date';
 import { getDayTimes, PRAYER_AR, PRAYERS5, atTime, type Prayer5 } from './prayerTimes';
-import { DHIKR_TITLE, dhikrPhrases, dhikrSlots, getDhikrReminder, getSunnah, phraseFor, sunnahItems } from './reminders';
+import { DHIKR_TITLE, dhikrPhrases, dhikrSlots, getDhikrReminder, getSunnah, phraseFor, qadaItems, sunnahItems } from './reminders';
+import { getRamadan, suhoorItems } from './ramadan';
 import { syncPush } from './push';
 
 export interface Reminders {
@@ -142,7 +143,8 @@ async function tick() {
     }
   }
   // تذكيرات السنن والمناسبات
-  for (const it of sunnahItems(today, await getSunnah())) {
+  const sn = await getSunnah();
+  for (const it of [...sunnahItems(today, sn), ...(await qadaItems([today])), ...suhoorItems([times], await getRamadan(), sn.hijriOffset)]) {
     const d = now.getTime() - it.at;
     if (d >= 0 && d < 120000 && !firedOnce(`sunnah ${it.tag}`)) { notify(it.title, it.body, it.tag, { gentle: true }); toast(it.body, it.title); }
   }

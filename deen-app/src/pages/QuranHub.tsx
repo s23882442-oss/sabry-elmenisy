@@ -84,6 +84,10 @@ export default function QuranHub() {
         <span><b>ختمة القرآن</b><br /><span className="text-sm text-slate-500">{khatma ? `أنجزت ${arNum(Math.round((khatma.position / 6236) * 100))}٪` : 'ابدأ خطة ختمة بعدد أيام تحدده'}</span></span>
         <span className="text-2xl">📖</span>
       </Link>
+      <Link to="/quran/recordings" className="card mb-4 flex items-center justify-between">
+        <span><b>تسجيلات تلاوتي</b><br /><span className="text-sm text-slate-500">سجّل تلاوتك لأي آية وقارنها بصوت القارئ</span></span>
+        <span className="text-2xl">🎙</span>
+      </Link>
 
       <section className="card mb-4">
         <h2 className="mb-2 font-bold">ورد اليوم</h2>

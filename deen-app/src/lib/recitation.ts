@@ -34,6 +34,8 @@ export interface PlayerState {
   pos: Pos | null; basmala: boolean; rec: RecSettings; repeatLeft: number;
   /** تكرار مقطع (للحفظ): من آية إلى آية */
   loop: { from: Pos; to: Pos } | null;
+  /** إيقاف تلقائي بعد هذه الآية (للمقارنة وركن الأطفال) */
+  stopAt?: Pos | null;
 }
 
 let meta: QuranMeta | null = null;
@@ -90,6 +92,7 @@ function nextPos(p: Pos): Pos | null {
 }
 
 function prefetchNext() {
+  if (state.stopAt && state.pos && cmp(state.pos, state.stopAt) >= 0 && !state.loop) return;
   const n = state.pos && nextPos(state.pos);
   if (n) fetchAyah(ayahUrl(state.rec.reciter, n.s, n.a)).catch(() => undefined);
 }
@@ -106,6 +109,7 @@ if (audio) {
     const p = state.pos; if (!p) return;
     if (state.basmala) { emit({ basmala: false }); playUrl(ayahUrl(state.rec.reciter, p.s, p.a)); return; }
     if (state.repeatLeft > 1) { emit({ repeatLeft: state.repeatLeft - 1 }); audio.currentTime = 0; audio.play(); return; }
+    if (state.stopAt && cmp(p, state.stopAt) >= 0 && !state.loop) { emit({ playing: false, stopAt: null }); return; }
     const n = nextPos(p);
     if (!n) { emit({ playing: false }); return; }
     start(n);
@@ -128,8 +132,14 @@ function media(p: Pos) {
 /** يبدأ التلاوة من آية */
 export async function playFrom(s: number, a: number, loop: PlayerState['loop'] = null) {
   meta ??= await getSetting<QuranMeta | null>('quranMeta', null);
-  emit({ rec: await getRec(), loop });
+  emit({ rec: await getRec(), loop, stopAt: null });
   await start({ s, a });
+}
+/** تشغيل مقطع مرة واحدة ثم التوقف */
+export async function playRange(from: Pos, to: Pos) {
+  meta ??= await getSetting<QuranMeta | null>('quranMeta', null);
+  emit({ rec: await getRec(), loop: null, stopAt: to });
+  await start(from);
 }
 export function pause() { audio?.pause(); emit({ playing: false }); }
 export function resume() { if (!state.pos) return; if (audio?.src && !state.error) { audio.play().catch(() => start(state.pos!)); } else start(state.pos); }

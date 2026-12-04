@@ -52,6 +52,13 @@ import { getSetting, setSetting } from './db/db';
 
 const BookReader = lazy(() => import('./pages/BookReader'));
 const Mosques = lazy(() => import('./pages/Mosques'));
+const ShareApp = lazy(() => import('./pages/ShareApp'));
+const Zakat = lazy(() => import('./pages/Zakat'));
+const Kids = lazy(() => import('./pages/Kids'));
+const HijriCalendar = lazy(() => import('./pages/HijriCalendar'));
+const Ramadan = lazy(() => import('./pages/Ramadan'));
+const Qada = lazy(() => import('./pages/Qada'));
+const Recordings = lazy(() => import('./pages/Recordings'));
 
 export default function App() {
   const { pathname, search } = useLocation();
@@ -98,6 +105,13 @@ export default function App() {
           <Route path="/quran/khatma" element={<Khatma />} />
           <Route path="/qibla" element={<Qibla />} />
           <Route path="/mosques" element={<Mosques />} />
+          <Route path="/share-app" element={<ShareApp />} />
+          <Route path="/zakat" element={<Zakat />} />
+          <Route path="/kids" element={<Kids />} />
+          <Route path="/calendar" element={<HijriCalendar />} />
+          <Route path="/ramadan" element={<Ramadan />} />
+          <Route path="/qada" element={<Qada />} />
+          <Route path="/quran/recordings" element={<Recordings />} />
           <Route path="/fasting" element={<Fasting />} />
           <Route path="/search" element={<Search />} />
           <Route path="/reports" element={<Reports />} />

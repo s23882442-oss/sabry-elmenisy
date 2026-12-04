@@ -1,3 +1,4 @@
+import ImageShareButton from '../components/ImageShare';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -30,6 +31,7 @@ export function LibHadithCard({ h, flash }: { h: LibHadith; flash: (t: string) =
       )}
       <div className="mt-2 flex gap-2">
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={async () => { const r = await shareText(`${h.t}\n\n— ${citation(h)}`); if (r === 'copied') flash('نُسخ ✓'); }}>مشاركة</button>
+        <ImageShareButton content={{ kind: 'hadith', text: h.t, source: citation(h) }} />
         <button className="btn-ghost !min-h-9 !px-3 text-sm" onClick={save}>حفظ في أحاديثي</button>
       </div>
     </li>

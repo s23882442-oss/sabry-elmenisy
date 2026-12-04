@@ -3,6 +3,8 @@ import { addDays, parseYmd, ymd } from './date';
 import { nextOccurrence } from './alarmRules';
 import { PRAYER_AR, PRAYERS5, atTime, getDayTimes } from './prayerTimes';
 import { DEFAULT_ADHAN, DEFAULT_REMINDERS, type Reminders } from './scheduler';
+import { getQada, totals } from './qada';
+import { getRamadan, suhoorItems } from './ramadan';
 
 /** التذكير بذكر الله على فترات خلال اليوم */
 export interface DhikrReminder { enabled: boolean; every: number; from: string; to: string; phrases: string[]; useMyDhikr: boolean; silent: boolean }
@@ -11,7 +13,7 @@ export const DEFAULT_PHRASES = ['سبحان الله', 'الحمد لله', 'ل�
 export const DEFAULT_DHIKR_REMINDER: DhikrReminder = { enabled: false, every: 60, from: '08:00', to: '22:00', phrases: DEFAULT_PHRASES, useMyDhikr: false, silent: false };
 export const DHIKR_TITLE = 'تذكير: اذكر الله';
 
-export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test' | 'sunnah' | 'backup';
+export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test' | 'sunnah' | 'backup' | 'qada' | 'ramadan';
 export interface PushItem { at: number; title: string; body: string; tag: string; kind: ItemKind; url?: string; silent?: boolean }
 
 /** تذكيرات السنن والمناسبات (بالتقويم الهجري أم القرى مع إمكانية تعديل يوم أو يومين حسب بلدك) */
@@ -37,6 +39,14 @@ export function hijriOf(date: string, offset = 0): { d: number; m: number; y: nu
   const d = parseInt(parts.day, 10), m = parseInt(parts.month, 10), y = parseInt(parts.year, 10);
   return Number.isFinite(d) && Number.isFinite(m) ? { d, m, y, monthAr: HIJRI_AR?.format(t) ?? '' } : null;
 }
+
+/** المناسبات الهجرية لليوم نفسه (للتقويم) */
+export const HIJRI_EVENTS: Record<string, string> = {
+  '1-1': 'رأس السنة الهجرية', '1-9': 'تاسوعاء', '1-10': 'عاشوراء',
+  '9-1': 'أول رمضان', '10-1': 'عيد الفطر',
+  '12-9': 'يوم عرفة', '12-10': 'عيد الأضحى', '12-11': 'أيام التشريق', '12-12': 'أيام التشريق', '12-13': 'أيام التشريق',
+};
+export const hijriEvent = (m: number, d: number) => HIJRI_EVENTS[`${m}-${d}`] ?? (m === 12 && d <= 8 ? 'العشر من ذي الحجة' : m === 9 ? 'رمضان' : '');
 
 const OCCASIONS: Record<string, string> = {
   '9-1': 'غدًا أول أيام شهر رمضان حسب التقويم — تأكد من إعلان رؤية الهلال في بلدك',
@@ -143,7 +153,15 @@ export async function buildSchedule(now = new Date(), nDays = 14): Promise<PushI
     phrases: dhikr.enabled ? await dhikrPhrases(dhikr) : [],
     alarms: (await db.alarms.toArray()).filter((a) => a.enabled),
     sunnah: await getSunnah(),
-  }).concat(await backupItem(now)).sort((a, b) => a.at - b.at);
+  }).concat(await backupItem(now), await qadaItems(days.map((d) => d.date)), suhoorItems(days, await getRamadan(), (await getSunnah()).hijriOffset)).filter((i) => i.at > now.getTime() - 60000).sort((a, b) => a.at - b.at);
+}
+
+/** تذكير يومي بقضاء الفوائت */
+export async function qadaItems(dates: string[]): Promise<PushItem[]> {
+  const q = await getQada();
+  const left = totals(q).left;
+  if (!q.remind.enabled || !left) return [];
+  return dates.map((d) => ({ at: atTime(d, q.remind.time).getTime(), kind: 'qada' as const, tag: `qada-${d}`, title: 'قضاء الفوائت', body: `باقي ${left.toLocaleString('ar-EG')} صلاة. قضاء صلاة واحدة اليوم خطوة`, url: './#/qada' }));
 }
 
 /** تذكير بالنسخ الاحتياطي في موعده (الساعة ٨ مساءً) */
