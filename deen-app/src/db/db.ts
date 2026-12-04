@@ -38,7 +38,7 @@ export interface Task { id?: number; title: string; date: string; done: boolean;
 export interface MediaItem { id?: number; url: string; title: string; type: 'video' | 'podcast'; series?: string; status: 'todo' | 'listening' | 'done'; note?: string; addedAt: number }
 
 export type PrayerToggle = Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>;
-export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; volume: number }
+export interface AdhanSettings { perPrayer: PrayerToggle; muezzinVoice: string; /** صوت خاص بالفجر (فيه «الصلاة خير من النوم»)، فارغ = نفس صوت المؤذن */ fajrVoice?: string; volume: number }
 
 export interface Setting { key: string; value: unknown }
 
@@ -46,6 +46,9 @@ export interface Setting { key: string; value: unknown }
 export type FileKind = 'quran-text' | 'quran-meta' | 'adhan' | 'alarm-sound';
 export interface UserFile { id?: number; kind: FileKind; name: string; blob: Blob; license?: string; sourceUrl?: string; sha256?: string; addedAt: number }
 export interface DevRequest { id?: number; text: string; done: boolean; createdAt: number }
+export type FastKind = 'ramadan' | 'qada' | 'nafl' | 'other';
+export interface FastDay { date: string; kind: FastKind; note?: string }
+export interface Khatma { id?: number; startDate: string; days: number; position: number; createdAt: number; finishedAt?: string }
 export interface QuranAyah { idx: number; sura: number; aya: number; text: string }
 
 export class DeenDB extends Dexie {
@@ -72,6 +75,8 @@ export class DeenDB extends Dexie {
   files!: Table<UserFile, number>;
   devRequests!: Table<DevRequest, number>;
   quran!: Table<QuranAyah, number>;
+  fasts!: Table<FastDay, string>;
+  khatmas!: Table<Khatma, number>;
 
   constructor() {
     super('my-daily-deen');
@@ -101,6 +106,10 @@ export class DeenDB extends Dexie {
       files: '++id, kind',
       devRequests: '++id, createdAt',
       quran: 'idx, [sura+aya], sura',
+    });
+    this.version(3).stores({
+      fasts: 'date, kind',
+      khatmas: '++id, createdAt',
     });
   }
 }

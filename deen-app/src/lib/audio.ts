@@ -6,7 +6,7 @@ import { db } from '../db/db';
  */
 export const BUILTIN_SOUNDS: [string, string][] = [['builtin:chime', 'جرس هادئ'], ['builtin:beep', 'تنبيه متقطع'], ['builtin:rise', 'نغمة متصاعدة']];
 
-export interface BundledVoice { id: string; name: string; file: string; license: string; source: string }
+export interface BundledVoice { id: string; name: string; file: string; author?: string; license: string; source: string }
 let bundledCache: BundledVoice[] | null = null;
 export async function bundledVoices(): Promise<BundledVoice[]> {
   if (bundledCache) return bundledCache;

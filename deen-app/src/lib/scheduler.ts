@@ -18,7 +18,7 @@ export const DEFAULT_REMINDERS: Reminders = {
   review: { enabled: false, time: '20:00' },
   journal: { enabled: false, time: '22:00' },
 };
-export const DEFAULT_ADHAN: AdhanSettings = { perPrayer: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, muezzinVoice: 'builtin:chime', volume: 80 };
+export const DEFAULT_ADHAN: AdhanSettings = { perPrayer: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, muezzinVoice: 'bundled:adhan-makkah.mp3', fajrVoice: 'bundled:adhan-fajr-malmo.mp3', volume: 80 };
 
 export interface Ringing { kind: 'alarm' | 'adhan'; title: string; body: string; alarm?: Alarm; playing: Playing }
 
@@ -100,7 +100,7 @@ async function tick() {
     const diff = now.getTime() - t;
     if (adhan.perPrayer[p] && diff >= 0 && diff < 120000 && !firedOnce(`adhan ${today} ${p}`)) {
       notify(`حان الآن موعد أذان ${PRAYER_AR[p]}`, times[p], `adhan-${p}`);
-      if (!ringing) ring({ kind: 'adhan', title: `أذان ${PRAYER_AR[p]}`, body: times[p] }, () => playSound(adhan.muezzinVoice, adhan.volume, false));
+      if (!ringing) ring({ kind: 'adhan', title: `أذان ${PRAYER_AR[p]}`, body: times[p] }, () => playSound((p === 'fajr' && adhan.fajrVoice) || adhan.muezzinVoice, adhan.volume, false));
     }
     if (rem.prayerBefore.enabled) {
       const before = t - rem.prayerBefore.minutes * 60000;

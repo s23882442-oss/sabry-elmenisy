@@ -1,0 +1,5 @@
+[
+  { "id": "makkah", "name": "أذان المسجد الحرام – مكة المكرمة", "file": "adhan-makkah.mp3", "author": "Seyfula Islam", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm" },
+  { "id": "madinah", "name": "أذان المسجد النبوي – المدينة المنورة", "file": "adhan-madinah.mp3", "author": "ejaz215 (Freesound)", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg" },
+  { "id": "fajr-malmo", "name": "أذان الفجر – مسجد مالمو (السويد)", "file": "adhan-fajr-malmo.mp3", "author": "Islamic Center Malmö", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm" }
+]

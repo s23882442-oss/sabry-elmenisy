@@ -5,6 +5,7 @@ import Page from '../components/Page';
 import { db, getSetting, setSetting } from '../db/db';
 import { arNum, ymd } from '../lib/date';
 import { getSuras, pageOf, suraLabel, type QuranMeta } from '../lib/quran';
+import { advanceKhatma } from './Khatma';
 
 function readFont() { try { return Number(localStorage.getItem('quranFont')) || 26; } catch { return 26; } }
 
@@ -50,6 +51,7 @@ export default function QuranReader() {
       if (!(pages > 0)) return;
     }
     await db.readingLogs.add({ date: ymd(), fromAyah: from.idx, toAyah: Math.max(from.idx, to.idx), pages });
+    await advanceKhatma(Math.max(from.idx, to.idx));
     sessionStart.current = b;
     setMsg(`سُجّلت ${arNum(pages)} صفحة ✓`);
     setTimeout(() => setMsg(''), 2500);

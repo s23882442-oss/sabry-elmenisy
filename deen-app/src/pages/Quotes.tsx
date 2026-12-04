@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
 import Icon from '../components/Icon';
@@ -17,7 +17,8 @@ export function formatQuote(q: Quote) {
 
 export default function Quotes() {
   const all = useLiveQuery(() => db.quotes.orderBy('createdAt').reverse().toArray(), [], [] as Quote[]);
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [type, setType] = useState<QuoteSource | ''>('');
   const [tag, setTag] = useState('');
   const [adding, setAdding] = useState(false);
