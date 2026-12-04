@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Page, { Empty } from '../components/Page';
-import { db, getSetting } from '../db/db';
+import { db, getSetting, setSetting } from '../db/db';
+import { getQuranView, readLink } from '../lib/quranNav';
 import { addDays, arNum, ymd } from '../lib/date';
 import { autoLoadBundled, getSuras, suraLabel, type QuranMeta } from '../lib/quran';
 
@@ -22,6 +23,9 @@ export default function QuranHub() {
   const count = useLiveQuery(() => db.quran.count(), [], -1);
   const suras = useLiveQuery(() => getSuras(), [count], []);
   const meta = useLiveQuery(() => getSetting<QuranMeta | null>('quranMeta', null), [], null);
+  const view = useLiveQuery(() => getQuranView(), [], 'pages');
+  const lastPage = useLiveQuery(() => getSetting<number | null>('lastMushafPage', null), [], null);
+  const bookmark = useLiveQuery(() => getSetting<number | null>('mushafBookmark', null), [], null);
   const last = useLiveQuery(() => getSetting<{ sura: number; aya: number } | null>('lastRead', null), [], null);
   const logs = useLiveQuery(() => db.readingLogs.toArray(), [], []);
   const due = useLiveQuery(() => db.memItems.where('dueDate').belowOrEqual(today).count(), [today], 0);
@@ -50,15 +54,31 @@ export default function QuranHub() {
   return (
     <Page title="القرآن الكريم" actions={<Link to="/quran/plans" className="btn-ghost !min-h-10 !px-3 text-sm">الحفظ</Link>}>
       <div className="mb-4 grid grid-cols-2 gap-3">
-        <Link to={last ? `/quran/read?s=${last.sura}&a=${last.aya}` : '/quran/read?s=1&a=1'} className="card">
+        <Link to={view === 'pages' && meta ? `/quran/page?p=${lastPage ?? 1}` : last ? `/quran/read?s=${last.sura}&a=${last.aya}` : '/quran/read?s=1&a=1'} className="card">
           <p className="text-sm text-slate-500">متابعة القراءة</p>
-          <p className="font-bold">{last ? `${suraLabel(lastSura, last.sura)} - آية ${arNum(last.aya)}` : 'ابدأ من الفاتحة'}</p>
+          <p className="font-bold">{view === 'pages' && meta ? (lastPage ? `صفحة ${arNum(lastPage)}` : 'ابدأ من الفاتحة') : last ? `${suraLabel(lastSura, last.sura)} - آية ${arNum(last.aya)}` : 'ابدأ من الفاتحة'}</p>
         </Link>
         <Link to="/review" className="card">
           <p className="text-sm text-slate-500">مراجعة الحفظ</p>
           <p className="font-bold">{due ? `${arNum(due)} مستحقة اليوم` : 'لا مراجعات اليوم'}</p>
         </Link>
       </div>
+
+      {meta && (
+        <section className="card mb-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold">طريقة القراءة</span>
+            <div className="flex gap-2" role="group" aria-label="طريقة القراءة">
+              <button className={`chip ${view === 'pages' ? 'chip-on' : ''}`} aria-pressed={view === 'pages'} onClick={() => setSetting('quranView', 'pages')}>صفحات المصحف</button>
+              <button className={`chip ${view === 'sura' ? 'chip-on' : ''}`} aria-pressed={view === 'sura'} onClick={() => setSetting('quranView', 'sura')}>سورة متصلة</button>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <Link to={`/quran/page?p=${lastPage ?? 1}`} className="btn-primary flex-1">📖 فتح المصحف</Link>
+            {bookmark && <Link to={`/quran/page?p=${bookmark}`} className="btn-ghost flex-1">🔖 العلامة: صفحة {arNum(bookmark)}</Link>}
+          </div>
+        </section>
+      )}
 
       <Link to="/quran/khatma" className="card mb-4 flex items-center justify-between">
         <span><b>ختمة القرآن</b><br /><span className="text-sm text-slate-500">{khatma ? `أنجزت ${arNum(Math.round((khatma.position / 6236) * 100))}٪` : 'ابدأ خطة ختمة بعدد أيام تحدده'}</span></span>
@@ -85,7 +105,7 @@ export default function QuranHub() {
           <ul className="grid grid-cols-2 gap-2">
             {filtered.map((s) => (
               <li key={s.index}>
-                <Link to={`/quran/read?s=${s.index}&a=1`} className="card flex items-center gap-2 !p-3">
+                <Link to={readLink(meta ? view : 'sura', s.index)} className="card flex items-center gap-2 !p-3">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-700 text-sm text-white">{arNum(s.index)}</span>
                   <span className="flex-1"><b>{s.name ?? `سورة ${arNum(s.index)}`}</b><br /><span className="text-xs text-slate-500">{arNum(s.ayas)} آية</span></span>
                 </Link>
@@ -96,7 +116,7 @@ export default function QuranHub() {
       ) : (
         <ul className="grid grid-cols-3 gap-2">
           {meta!.juzs.map((j, i) => (
-            <li key={i}><Link to={`/quran/read?s=${j.sura}&a=${j.aya}`} className="card block !p-3 text-center font-bold">الجزء {arNum(i + 1)}</Link></li>
+            <li key={i}><Link to={readLink(view, j.sura, j.aya)} className="card block !p-3 text-center font-bold">الجزء {arNum(i + 1)}</Link></li>
           ))}
         </ul>
       )}
