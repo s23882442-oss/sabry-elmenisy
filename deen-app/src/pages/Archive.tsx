@@ -4,7 +4,8 @@ import Page, { Empty } from '../components/Page';
 import { db } from '../db/db';
 import { arNum } from '../lib/date';
 import { importPdfBlob } from '../lib/books';
-import { IaError, type IaFile, type IaItem, download, fileUrl, itemUrl, mb, pdfFiles, searchArchive, thumbUrl } from '../lib/archive';
+import KetabProxySetup from '../components/KetabProxySetup';
+import { IaError, type IaFile, type IaItem, downloadPdf, fileUrl, iaBase, itemUrl, mb, pdfFiles, searchArchive, thumbUrl } from '../lib/archive';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
@@ -21,6 +22,9 @@ export default function Archive() {
   const [toast, setToast] = useState('');
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2500); };
   const lastRun = useRef('');
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [needSetup, setNeedSetup] = useState(false);
+  useEffect(() => { iaBase(true).then((b) => setReady(!!b)); }, []);
 
   async function run(p = 1, text = q) {
     const t = text.trim();
@@ -30,7 +34,7 @@ export default function Archive() {
     try {
       const r = await searchArchive(t, p, arabic);
       setItems(p === 1 ? r.items : [...items, ...r.items]); setTotal(r.total); setMore(r.hasMore); setPage(p);
-    } catch (e) { setErr(e instanceof IaError ? e.message : 'تعذّر البحث'); if (p === 1) setItems([]); }
+    } catch (e) { setErr(e instanceof IaError ? e.message : 'تعذّر البحث'); if (e instanceof IaError && e.kind === 'needproxy') setNeedSetup(true); if (p === 1) setItems([]); }
     setBusy(false);
   }
   useEffect(() => {
@@ -53,19 +57,25 @@ export default function Archive() {
         يُرسل نص البحث إلى archive.org. تأكد من موثوقية النسخة والمحقق قبل الاعتماد عليها.
       </p>
 
+      {ready === false && (
+        <details className="card mb-3 !p-3" open={needSetup}>
+          <summary className="cursor-pointer font-bold text-amber-700 dark:text-amber-300">⚙️ لتنزيل الكتب مباشرة داخل التطبيق: حدّث الوسيط (مرة واحدة)</summary>
+          <div className="mt-2"><KetabProxySetup needIa onReady={() => { iaBase(true).then((b) => { setReady(!!b); if (b) { setErr(''); setNeedSetup(false); if (q.trim()) run(1); } }); }} /></div>
+        </details>
+      )}
       {err && <p className="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">{err}. <a className="underline" href={`https://archive.org/search?query=${encodeURIComponent(q)}&and[]=mediatype%3A%22texts%22`} {...ext}>ابحث على الموقع ↗</a></p>}
       {busy && items.length === 0 && <p className="text-center text-slate-500">جارٍ البحث...</p>}
       {!busy && !err && items.length === 0 && lastRun.current && <Empty title="لا نتائج" hint={arabic ? 'جرّب إلغاء «الكتب العربية فقط» أو كلمة أخرى.' : 'جرّب كلمة أخرى.'} />}
       {items.length > 0 && <p className="mb-2 text-sm text-slate-500">{arNum(total)} نتيجة</p>}
 
-      <ul className="grid gap-3">{items.map((it) => <Item key={it.id} it={it} flash={flash} />)}</ul>
+      <ul className="grid gap-3">{items.map((it) => <Item key={it.id} it={it} flash={flash} onNeed={() => { setReady(false); setNeedSetup(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}</ul>
       {more && <button className="btn-ghost mt-3 w-full" disabled={busy} onClick={() => run(page + 1)}>{busy ? 'جارٍ...' : 'المزيد'}</button>}
       {toast && <p className="pointer-events-none fixed inset-x-6 bottom-24 z-50 mx-auto max-w-sm rounded-xl bg-slate-900 p-3 text-center text-sm text-white shadow-xl" role="status">{toast}</p>}
     </Page>
   );
 }
 
-function Item({ it, flash }: { it: IaItem; flash: (t: string) => void }) {
+function Item({ it, flash, onNeed }: { it: IaItem; flash: (t: string) => void; onNeed: () => void }) {
   const nav = useNavigate();
   const [files, setFiles] = useState<IaFile[] | null>(null);
   const [pick, setPick] = useState(false);
@@ -79,8 +89,9 @@ function Item({ it, flash }: { it: IaItem; flash: (t: string) => void }) {
       const f = files ?? await pdfFiles(it.id);
       setFiles(f);
       if (f.length === 0) { setErr('لا يوجد ملف PDF في هذا العنصر. افتحه على الموقع لرؤية الصيغ الأخرى.'); return; }
+      if (f.length === 1 || f.filter((x) => !/_text\.pdf$/i.test(x.name)).length === 1) { get(f.find((x) => !/_text\.pdf$/i.test(x.name)) ?? f[0]); return; }
       if (f.length === 1) get(f[0]); else setPick(true);
-    } catch (e) { setErr(e instanceof IaError ? e.message : 'تعذّر قراءة ملفات العنصر'); }
+    } catch (e) { if (e instanceof IaError && e.kind === 'needproxy') onNeed(); setErr(e instanceof IaError ? e.message : 'تعذّر قراءة ملفات العنصر'); }
   }
 
   async function get(f: IaFile) {
@@ -88,7 +99,7 @@ function Item({ it, flash }: { it: IaItem; flash: (t: string) => void }) {
     const ac = new AbortController(); abort.current = ac;
     setProg({ done: 0, total: f.size });
     try {
-      const blob = await download(fileUrl(it.id, f.name), (done, total) => setProg({ done, total: total ?? f.size }), ac.signal);
+      const blob = await downloadPdf(it.id, f.name, (done, total) => setProg({ done, total: total ?? f.size }), ac.signal);
       setProg(null);
       const id = await importPdfBlob(blob, it.title, { author: it.creator, source: 'archive', sourceUrl: it.id });
       flash('استُورد الكتاب إلى «لم أبدأ بعد» ✓');
@@ -96,7 +107,8 @@ function Item({ it, flash }: { it: IaItem; flash: (t: string) => void }) {
     } catch (e) {
       setProg(null);
       if ((e as Error).name === 'AbortError') return;
-      setErr(e instanceof IaError ? `${e.message}. نزّل الملف من الرابط ثم استورده من «كتبي ← ملف PDF من جهازي».` : `تعذّر فتح الملف: ${(e as Error).message}`);
+      if (e instanceof IaError && e.kind === 'needproxy') onNeed();
+      setErr(e instanceof IaError ? (e.kind === 'needproxy' ? e.message : `${e.message}.`) : `تعذّر فتح الملف: ${(e as Error).message}`);
     }
   }
 
