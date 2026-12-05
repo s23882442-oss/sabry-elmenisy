@@ -18,6 +18,7 @@
 | [06-scam-warning.md](06-scam-warning.md) | تحذير من النصب في عقود عمل كندا (مهم جداً) |
 | [07-jobs-batch-1.md](07-jobs-batch-1.md) | **الدفعة الأولى: 19 وظيفة LMIA جاهزة للتقديم** |
 | [08-cover-letters-ready.md](08-cover-letters-ready.md) | خطابات تقديم جاهزة (محاسبة / مخازن وعمل عام) |
+| [09-legal-jobs-batch-1.md](09-legal-jobs-batch-1.md) | **وظايف المجال القانوني** + خطاب تقديم قانوني جاهز |
 | [applications-tracker.csv](applications-tracker.csv) | جدول متابعة كل وظيفة قدّمت عليها |
 
 ## إزاي هنشتغل مع بعض
