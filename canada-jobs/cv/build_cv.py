@@ -6,7 +6,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 OUT = Path(__file__).parent
 NAME = "SABRY HAMDY SABRY ABDALLH"
-CONTACT = "Dubai, UAE · Open to relocate anywhere in Canada (incl. rural areas) · +971 54 539 9769 · [email]"
+CONTACT = "Dubai, UAE · Open to relocate anywhere in Canada (incl. rural areas) · +971 54 539 9769 · sabryelmenisy@gmail.com"
 
 LANGS = "Arabic (native) · English (intermediate, used daily at work)"
 EDU = ("Bachelor of Laws (LL.B.) — Beni Suef University, Egypt · 2022",

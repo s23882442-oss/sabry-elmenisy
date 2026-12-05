@@ -1,5 +1,5 @@
 # SABRY HAMDY SABRY ABDALLH
-Dubai, UAE · Open to relocate anywhere in Canada (incl. rural areas) · +971 54 539 9769 · [email]
+Dubai, UAE · Open to relocate anywhere in Canada (incl. rural areas) · +971 54 539 9769 · sabryelmenisy@gmail.com
 
 **Warehouse / Sales / Accounting Clerk / General Labour**
 

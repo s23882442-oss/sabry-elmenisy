@@ -12,4 +12,4 @@ Thank you for your consideration. I would welcome the opportunity to speak with 
 
 Sincerely,
 Sabry Elmenisy
-[Phone] · [Email]
++971 54 539 9769 · sabryelmenisy@gmail.com
