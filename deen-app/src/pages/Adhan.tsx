@@ -9,7 +9,7 @@ import { bundledVoices, playSound, soundOptions, unlockAudio, type Playing } fro
 import { arNum, ymd } from '../lib/date';
 import { DUBAI, PRAYERS5, PRAYER_AR, detectLocation, getLocation, getMonthTimes, nextPrayer } from '../lib/prayerTimes';
 import { DEFAULT_ADHAN, DEFAULT_REMINDERS, ringAdhan, type Reminders } from '../lib/scheduler';
-import { DEFAULT_DHIKR_REMINDER, DEFAULT_PHRASES, DEFAULT_SUNNAH, dhikrSlots, getDhikrReminder, getReminders, getSunnah, hijriOf, type SunnahReminders, type DhikrReminder } from '../lib/reminders';
+import { DEFAULT_DHIKR_REMINDER, DEFAULT_PHRASES, DEFAULT_SUNNAH, dhikrSlots, getDhikrReminder, getReminders, getSunnah, hijriOf, type SunnahReminders, type DhikrReminder, DEFAULT_DAILY_MSG, getDailyMsg, type DailyMsg } from '../lib/reminders';
 import {
   PushError, disablePush, enablePush, isIOS, isStandalone, pushSupported, requestSync, serverInfo, serverStatus, syncPush, testPushLater, testPushNow,
   type PushServerStatus, type ServerInfo,
@@ -36,6 +36,7 @@ export default function Adhan() {
       <DhikrCard />
       <OtherReminders />
       <SunnahCard />
+      <DailyMsgCard />
       {toast && <p className="fixed inset-x-6 bottom-24 z-50 mx-auto max-w-sm rounded-xl bg-slate-900 p-3 text-center text-sm text-white shadow-xl" role="status">{toast}</p>}
     </Page>
   );
@@ -378,6 +379,20 @@ function SunnahCard() {
         </label>
       </div>
       {h && <p className="mt-2 text-xs text-slate-500">اليوم حسب الإعداد: {arNum(h.d)} {h.monthAr} {arNum(h.y)} هـ (تقويم أم القرى). عدّله إن اختلف عن إعلان بلدك.</p>}
+    </section>
+  );
+}
+
+function DailyMsgCard() {
+  const m = useLiveQuery(() => getDailyMsg(), [], DEFAULT_DAILY_MSG);
+  const set = async (p: Partial<DailyMsg>) => { await setSetting('dailyMsg', { ...(await getDailyMsg()), ...p }); requestSync(); };
+  return (
+    <section className="card mb-4">
+      <h2 className="mb-1 text-lg font-bold">رسالة الصباح</h2>
+      <p className="mb-2 text-sm text-slate-500">إشعار كل يوم بآية اليوم وحديث اليوم (نفس ما يظهر في الرئيسية).</p>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-teal-700" checked={m.ayah} onChange={(e) => set({ ayah: e.target.checked })} /> آية اليوم</label>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-teal-700" checked={m.hadith} onChange={(e) => set({ hadith: e.target.checked })} /> حديث اليوم</label>
+      <label className="mt-1 flex items-center gap-2 text-sm">الوقت<input type="time" className="input !w-32" value={m.time} aria-label="وقت رسالة الصباح" onChange={(e) => set({ time: e.target.value })} /></label>
     </section>
   );
 }

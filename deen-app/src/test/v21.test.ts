@@ -134,3 +134,22 @@ describe('أدوات', () => {
   });
   it('الإعداد يُحفظ', async () => { await setSetting('x', 1); });
 });
+
+describe('رسالة الصباح', () => {
+  it('آية اليوم كإشعار يومي بنفس اختيار الرئيسية', async () => {
+    const { dailyMsgItems } = await import('../lib/reminders');
+    const { ayahForDate } = await import('../lib/dailyAyah');
+    await setSetting('dailyMsg', { ayah: false, hadith: false, time: '07:30' });
+    expect(await dailyMsgItems(['2026-12-05'])).toEqual([]);
+    const txt = 'ا'.repeat(80);
+    await db.quran.bulkPut([1, 2, 3, 4].map((i) => ({ idx: 900 + i, sura: 2, aya: i + 1, text: `${txt}${i}` })));
+    await setSetting('dailyMsg', { ayah: true, hadith: false, time: '07:30' });
+    const items = await dailyMsgItems(['2026-12-05', '2026-12-06']);
+    expect(items.length).toBe(2);
+    expect(new Date(items[0].at).getHours()).toBe(7);
+    const x = await ayahForDate(new Date(2026, 11, 5));
+    expect(items[0].body).toContain(x!.a.text.slice(0, 20));
+    expect(items[0].url).toBe(`./#/quran/read?s=2&a=${x!.a.aya}`);
+    await setSetting('dailyMsg', { ayah: false, hadith: false, time: '07:30' });
+  });
+});

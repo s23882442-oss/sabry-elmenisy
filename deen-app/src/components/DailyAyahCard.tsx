@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db, getSetting, type QuranAyah } from '../db/db';
+import { ayahIndexFor, loadAyahPool } from '../lib/dailyAyah';
 import { arNum } from '../lib/date';
 import { dayNumber } from '../lib/dailyHadith';
 import type { QuranMeta } from '../lib/quran';
@@ -9,26 +10,15 @@ import { playFrom } from '../lib/recitation';
 import { shareText } from '../lib/share';
 import ImageShareButton from './ImageShare';
 
-let pool: QuranAyah[] | null = null;
-/** آيات متوسطة الطول (ليست قصيرة جدًا ولا طويلة جدًا) من المصحف المضمّن */
-async function loadPool() {
-  if (pool?.length) return pool;
-  const all = await db.quran.toArray();
-  pool = all.filter((a) => a.aya > 1 && a.text.length >= 60 && a.text.length <= 260);
-  return pool;
-}
-/** ترتيب ثابت متقلّب: كل يوم آية مختلفة ولا تتكرر قبل مرور كل الآيات */
-export function ayahIndexFor(day: number, n: number) { return n ? ((day * 7919) % n + n) % n : 0; }
-
 export default function DailyAyahCard({ now }: { now: Date }) {
   const [list, setList] = useState<QuranAyah[] | null>(null);
-  const [meta, setMeta] = useState<QuranMeta | null>(null);
+  const meta = useLiveQuery(() => getSetting<QuranMeta | null>('quranMeta', null), [], null);
   const [shift, setShift] = useState(0);
   const [msg, setMsg] = useState('');
   const day = dayNumber(now);
   // المصحف يُستورد عند أول تشغيل: نعيد المحاولة عند اكتماله
   const count = useLiveQuery(() => db.quran.count(), [], 0);
-  useEffect(() => { if (count < 6236) return; loadPool().then(setList).catch(() => setList([])); getSetting<QuranMeta | null>('quranMeta', null).then(setMeta); }, [count]);
+  useEffect(() => { if (count < 6236) return; loadAyahPool().then(setList).catch(() => setList([])); }, [count]);
   useEffect(() => setShift(0), [day]);
   if (!list?.length) return null;
   const a = list[ayahIndexFor(day + shift, list.length)];

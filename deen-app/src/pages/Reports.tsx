@@ -5,6 +5,9 @@ import BarChart from '../components/BarChart';
 import { db } from '../db/db';
 import { addDays, arDate, arNum, parseYmd, ymd } from '../lib/date';
 import { PRAYERS5 } from '../lib/prayerTimes';
+import { getQada } from '../lib/qada';
+import { getRamadan } from '../lib/ramadan';
+
 
 const C = { ontime: '#059669', late: '#d97706', missed: '#e11d48', main: '#0f766e' };
 const is5 = (p: string) => (PRAYERS5 as readonly string[]).includes(p);
@@ -20,6 +23,10 @@ async function collect(from: string, to: string) {
     db.fasts.toArray().then(inRange),
     db.memItems.toArray(),
   ]);
+  const [qada, ram] = await Promise.all([getQada(), getRamadan()]);
+  const t0 = parseYmd(from).getTime(), t1 = parseYmd(to).getTime() + 86400000;
+  const qadaDone = qada.log.filter((l) => l.at >= t0 && l.at < t1).reduce((a, l) => a + l.n, 0);
+  const taraweeh = Object.keys(ram.taraweeh).filter((d) => d >= from && d <= to && ram.taraweeh[d]).length;
   const p5 = prayers.filter((p) => is5(p.prayer));
   return {
     prayers, reads, dhikr, tasks, fasts,
@@ -32,6 +39,7 @@ async function collect(from: string, to: string) {
     tasksDone: tasks.filter((t) => t.done).length,
     tasksTotal: tasks.length,
     memorized: mem.filter((m) => m.repetitions > 0).length,
+    qadaDone: Math.max(0, qadaDone), taraweeh,
   };
 }
 
@@ -63,6 +71,8 @@ export default function Reports() {
     ['المهام المنجزة', cur.tasksDone, prev.tasksDone, `من ${arNum(cur.tasksTotal)}`],
     ['أيام اليوميات', cur.journalDays, prev.journalDays, `من ${arNum(span)}`],
     ['أيام الصيام', cur.fasts.length, prev.fasts.length, 'يوم'],
+    ...(cur.qadaDone || prev.qadaDone ? [['صلوات قضيتها', cur.qadaDone, prev.qadaDone, 'صلاة'] as [string, number, number, string]] : []),
+    ...(cur.taraweeh || prev.taraweeh ? [['ليالي التراويح', cur.taraweeh, prev.taraweeh, 'ليلة'] as [string, number, number, string]] : []),
   ];
 
   return (

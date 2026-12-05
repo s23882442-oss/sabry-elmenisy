@@ -5,6 +5,8 @@ import { PRAYER_AR, PRAYERS5, atTime, getDayTimes } from './prayerTimes';
 import { DEFAULT_ADHAN, DEFAULT_REMINDERS, type Reminders } from './scheduler';
 import { getQada, totals } from './qada';
 import { getRamadan, suhoorItems } from './ramadan';
+import { ayahForDate } from './dailyAyah';
+import { hadithFor, loadDailyHadiths, sourceLabel } from './dailyHadith';
 
 /** التذكير بذكر الله على فترات خلال اليوم */
 export interface DhikrReminder { enabled: boolean; every: number; from: string; to: string; phrases: string[]; useMyDhikr: boolean; silent: boolean }
@@ -13,7 +15,7 @@ export const DEFAULT_PHRASES = ['سبحان الله', 'الحمد لله', 'ل�
 export const DEFAULT_DHIKR_REMINDER: DhikrReminder = { enabled: false, every: 60, from: '08:00', to: '22:00', phrases: DEFAULT_PHRASES, useMyDhikr: false, silent: false };
 export const DHIKR_TITLE = 'تذكير: اذكر الله';
 
-export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test' | 'sunnah' | 'backup' | 'qada' | 'ramadan';
+export type ItemKind = 'adhan' | 'pre' | 'adhkar' | 'dhikr' | 'alarm' | 'test' | 'sunnah' | 'backup' | 'qada' | 'ramadan' | 'daily';
 export interface PushItem { at: number; title: string; body: string; tag: string; kind: ItemKind; url?: string; silent?: boolean }
 
 /** تذكيرات السنن والمناسبات (بالتقويم الهجري أم القرى مع إمكانية تعديل يوم أو يومين حسب بلدك) */
@@ -153,7 +155,7 @@ export async function buildSchedule(now = new Date(), nDays = 14): Promise<PushI
     phrases: dhikr.enabled ? await dhikrPhrases(dhikr) : [],
     alarms: (await db.alarms.toArray()).filter((a) => a.enabled),
     sunnah: await getSunnah(),
-  }).concat(await backupItem(now), await qadaItems(days.map((d) => d.date)), suhoorItems(days, await getRamadan(), (await getSunnah()).hijriOffset)).filter((i) => i.at > now.getTime() - 60000).sort((a, b) => a.at - b.at);
+  }).concat(await backupItem(now), await dailyMsgItems(days.map((d) => d.date)), await qadaItems(days.map((d) => d.date)), suhoorItems(days, await getRamadan(), (await getSunnah()).hijriOffset)).filter((i) => i.at > now.getTime() - 60000).sort((a, b) => a.at - b.at);
 }
 
 /** تذكير يومي بقضاء الفوائت */
@@ -173,4 +175,26 @@ async function backupItem(now: Date): Promise<PushItem[]> {
   due.setHours(20, 0, 0, 0);
   if (due.getTime() <= now.getTime()) due.setDate(due.getDate() + 1);
   return [{ at: due.getTime(), kind: 'backup', tag: 'backup', title: 'النسخة الاحتياطية', body: 'حان وقت حفظ نسخة احتياطية من بياناتك', url: './#/settings#backup' }];
+}
+
+/** رسالة الصباح: آية اليوم وحديث اليوم كإشعار */
+export interface DailyMsg { ayah: boolean; hadith: boolean; time: string }
+export const DEFAULT_DAILY_MSG: DailyMsg = { ayah: false, hadith: false, time: '07:30' };
+export async function getDailyMsg(): Promise<DailyMsg> { return { ...DEFAULT_DAILY_MSG, ...(await getSetting<Partial<DailyMsg>>('dailyMsg', {})) }; }
+
+export async function dailyMsgItems(dates: string[]): Promise<PushItem[]> {
+  const m = await getDailyMsg();
+  const out: PushItem[] = [];
+  if (!m.ayah && !m.hadith) return out;
+  const hadiths = m.hadith ? await loadDailyHadiths().catch(() => []) : [];
+  for (const d of dates) {
+    const at = atTime(d, m.time).getTime();
+    if (m.ayah) {
+      const x = await ayahForDate(parseYmd(d)).catch(() => null);
+      if (x) out.push({ at, kind: 'daily', tag: `ayah-${d}`, title: `آية اليوم · ${x.ref}`, body: clip(`﴿${x.a.text}﴾`, 220), url: `./#/quran/read?s=${x.a.sura}&a=${x.a.aya}` });
+    }
+    const h = m.hadith ? hadithFor(hadiths, parseYmd(d)) : null;
+    if (h) out.push({ at: at + 1000, kind: 'daily', tag: `hadith-${d}`, title: `حديث اليوم · ${sourceLabel(h)}`, body: clip(h.t, 220), url: './#/' });
+  }
+  return out;
 }
