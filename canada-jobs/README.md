@@ -16,6 +16,8 @@
 | [04-cover-letter.md](04-cover-letter.md) | خطاب التقديم (Cover Letter) قابل للتعديل لكل وظيفة |
 | [05-job-sources.md](05-job-sources.md) | مواقع التقديم الرسمية والموثوقة + كلمات البحث |
 | [06-scam-warning.md](06-scam-warning.md) | تحذير من النصب في عقود عمل كندا (مهم جداً) |
+| [07-jobs-batch-1.md](07-jobs-batch-1.md) | **الدفعة الأولى: 19 وظيفة LMIA جاهزة للتقديم** |
+| [08-cover-letters-ready.md](08-cover-letters-ready.md) | خطابات تقديم جاهزة (محاسبة / مخازن وعمل عام) |
 | [applications-tracker.csv](applications-tracker.csv) | جدول متابعة كل وظيفة قدّمت عليها |
 
 ## إزاي هنشتغل مع بعض
