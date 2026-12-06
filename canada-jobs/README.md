@@ -20,6 +20,7 @@
 | [08-cover-letters-ready.md](08-cover-letters-ready.md) | خطابات تقديم جاهزة (محاسبة / مخازن وعمل عام) |
 | [09-legal-jobs-batch-1.md](09-legal-jobs-batch-1.md) | **وظايف المجال القانوني** + خطاب تقديم قانوني جاهز |
 | [10-handoff-chrome.md](10-handoff-chrome.md) | رسالة جاهزة لـ Claude على اللابتوب علشان يقدّم من Chrome |
+| [12-job-sites-reference.md](12-job-sites-reference.md) | **📚 المرجع الأساسي لمواقع التوظيف في كندا** (عام، قانوني، مقاطعات، شركات توظيف) + ترتيب البحث |
 | [applications-tracker.csv](applications-tracker.csv) | جدول متابعة كل وظيفة قدّمت عليها |
 
 ## إزاي هنشتغل مع بعض

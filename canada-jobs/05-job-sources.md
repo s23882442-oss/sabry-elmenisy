@@ -1,5 +1,7 @@
 # أين تقدّم — المواقع الموثوقة
 
+> 📚 القايمة الكاملة وترتيب البحث في [12-job-sites-reference.md](12-job-sites-reference.md). ده المرجع الأساسي.
+
 ## 1) الحكومة الكندية
 - **Job Bank:** https://www.jobbank.gc.ca — ابحث وفعّل فلتر *"Job postings open to candidates from outside Canada"* أو ابحث عن كلمة "LMIA".
 - **Job Match** داخل Job Bank: اعمل ملف وهو يطابقك مع أصحاب العمل.
